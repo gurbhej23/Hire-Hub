@@ -1,17 +1,24 @@
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { createRequire } from 'module'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const require = createRequire(import.meta.url)
+
+const resolveOptional = (pkg) => {
+  try {
+    return require.resolve(pkg)
+  } catch {
+    return undefined
+  }
+}
+
+const cookieEntry = resolveOptional('cookie')
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      cookie: path.resolve(__dirname, 'node_modules/cookie/dist/index.js'),
-    },
+    alias: cookieEntry ? { cookie: cookieEntry } : {},
     dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom', 'cookie'],
   },
   optimizeDeps: {
