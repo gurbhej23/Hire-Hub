@@ -1,5 +1,35 @@
 import nodemailer from "nodemailer";
 
+const sendViaSendGrid = async ({ to, subject, text, html, from }) => {
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: to }] }],
+      from: { email: from },
+      subject,
+      content: [
+        ...(text ? [{ type: "text/plain", value: text }] : []),
+        ...(html ? [{ type: "text/html", value: html }] : []),
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const msg = data?.errors?.[0]?.message || `SendGrid API error (${res.status})`;
+    throw new Error(msg);
+  }
+
+  return {
+    skipped: false,
+    messageId: res.headers.get("x-message-id") || "sendgrid",
+  };
+};
+
 const sendViaResend = async ({ to, subject, text, html, from }) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -69,6 +99,10 @@ const buildTransport = () => {
 
 const sendEmail = async ({ to, subject, text, html }) => {
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+
+  if (process.env.SENDGRID_API_KEY && from) {
+    return sendViaSendGrid({ to, subject, text, html, from });
+  }
 
   if (process.env.RESEND_API_KEY) {
     return sendViaResend({

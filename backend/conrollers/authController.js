@@ -126,7 +126,10 @@ export const forgotPassword = async (req, res) => {
       resetUrl,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message || "Unable to send reset email" });
+    const detail = error?.code
+      ? `${error.code}: ${error.message}`
+      : error?.message;
+    return res.status(500).json({ message: detail || "Unable to send reset email" });
   }
 };
 
