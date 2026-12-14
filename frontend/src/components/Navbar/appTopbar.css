@@ -250,22 +250,59 @@
   outline-offset: 2px;
 }
 
-/* Responsive Wrapping */
+/* Responsive Wrapping (Tablets / iPad Mini 641px - 1024px) */
 @media (max-width: 1024px) {
-  .navbar {
+  .navbar.navbar,
+  .dashboard-page .navbar {
     padding: 12px 20px;
+    gap: 12px;
+  }
+
+  .navbar .mobile-search-menu,
+  .navbar .mobile-profile-menu {
+    display: none;
+  }
+
+  .navbar .search-dropdown-wrapper input {
+    width: 200px;
   }
 
   .navbar .Navbar-List {
     order: 3;
+    flex: 0 0 100%;
     width: 100%;
+    display: flex;
     justify-content: center;
   }
 
   .navbar .Navbar-List ul {
     width: 100%;
-    justify-content: space-between;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    overflow: visible;
+  }
+
+  .navbar .Navbar-List li {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .navbar .Navbar-List li > button.navbar-pill-item {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .navbar .Navbar-List li svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
   }
 }
 
