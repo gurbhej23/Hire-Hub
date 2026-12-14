@@ -38,7 +38,11 @@ const MessagesPanelHeader = ({
             {selectedUser.role || selectedUser.jobTitle || "HireHub member"}
           </span>
           <span aria-hidden="true">·</span>
-          <span>
+          <span
+            className={
+              typingUserId === selectedUser._id ? "messages-typing-status" : ""
+            }
+          >
             {formatPresenceText(
               selectedUser,
               now,

@@ -334,12 +334,19 @@ const Messages = () => {
     const handleIncomingMessage = (message) => {
       upsertConversation(message);
 
+      const senderId =
+        message.sender?._id?.toString?.() || message.sender?.toString?.() || "";
+      const recipientId =
+        message.recipient?._id?.toString?.() ||
+        message.recipient?.toString?.() ||
+        "";
       const otherUserId =
-        message.sender?._id === currentUserId
-          ? message.recipient?._id
-          : message.sender?._id;
+        senderId === currentUserId ? recipientId : senderId;
 
-      if (otherUserId === userId) {
+      if (otherUserId && otherUserId === userId) {
+        if (senderId === userId) {
+          setTypingUserId("");
+        }
         setMessages((prev) => {
           const existingIndex = prev.findIndex(
             (existingMessage) => existingMessage._id === message._id,
@@ -352,8 +359,7 @@ const Messages = () => {
           }
 
           const isIncomingForOpenChat =
-            message.sender?._id === userId &&
-            message.recipient?._id === currentUserId;
+            senderId === userId && recipientId === currentUserId;
 
           if (isIncomingForOpenChat) {
             getSocket()?.emit("message:read", { messageId: message._id });
@@ -392,8 +398,9 @@ const Messages = () => {
     };
 
     const handleTyping = ({ userId: typingFromUserId, isTyping }) => {
-      if (typingFromUserId !== userId) return;
-      setTypingUserId(isTyping ? typingFromUserId : "");
+      const normalizedFrom = typingFromUserId?.toString?.() || "";
+      if (!normalizedFrom || normalizedFrom !== userId) return;
+      setTypingUserId(isTyping ? normalizedFrom : "");
     };
 
     const handleDeletedMessage = ({ messageId, senderId, recipientId }) => {
@@ -831,6 +838,18 @@ const Messages = () => {
                 ) : (
                   <div className="messages-empty">Start the conversation.</div>
                 )}
+                {typingUserId === selectedUser._id ? (
+                  <div className="message-group">
+                    <div className="message-typing-bubble" aria-live="polite">
+                      <span className="typing-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span>typing...</span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <form className="messages-form" onSubmit={handleSendMessage}>
