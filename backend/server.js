@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import http from "http";
 import cors from "cors";
 import connectDB from "./config/db.js";
+import User from "./models/User.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
@@ -10,7 +11,8 @@ import messageRoutes from "./routes/messageRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import { initSockets } from "./socket/index.js";
 
-dotenv.config();
+dotenv.config({ path: ".env.local" });
+dotenv.config({ path: ".env" });
 const app = express();
 const server = http.createServer(app);
 const allowedOrigins = new Set(
@@ -57,6 +59,7 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
+  await User.syncIndexes();
   server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 };
 

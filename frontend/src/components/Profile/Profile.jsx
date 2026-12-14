@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import API from "../../services/api";
 import "../Dashboard/dashboard.css";
+import "../Dashboard/dashboardTheme.css";
 import "./profile.css";
+import "./profileTheme.css";
 import AppTopbar from "../Navbar/AppTopbar";
 import ProfileConnectionsModal from "./ProfileConnectionsModal";
 import ProfileEditModal from "./ProfileEditModal";
@@ -10,6 +12,7 @@ import ProfileHeroCard from "./ProfileHeroCard";
 import ProfileImagePreviewModal from "./ProfileImagePreviewModal";
 import ProfilePostsSection from "./ProfilePostsSection";
 import ImageCropModal from "../Profile Img crop/ImageCropModal";
+import CircleLoader from "../Loader/CircleLoader";
 import {
   getCurrentUserId,
   getInitials,
@@ -17,10 +20,12 @@ import {
   renderAvatar,
 } from "../../utils/userHelpers";
 import { logoutUser } from "../../utils/session";
+import { useToast } from "../Toast/ToastContext";
 
 const Profile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [user, setUser] = useState(null);
   const [viewer, setViewer] = useState(null);
   const [following, setFollowing] = useState([]);
@@ -37,33 +42,44 @@ const Profile = () => {
     role: "",
     location: "",
     bio: "",
+    skillsText: "",
     profileImage: "",
   });
   const [profileFormOpen, setProfileFormOpen] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isProfileImageOpen, setIsProfileImageOpen] = useState(false);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [isConnectionsLoading, setIsConnectionsLoading] = useState(false);
 
   const currentUserId = getCurrentUserId();
 
   useEffect(() => {
     const fetchData = async () => {
-      const [profileRes, currentUserRes] = await Promise.all([
-        API.get(`/users/${id}`),
-        currentUserId
-          ? API.get(`/users/${currentUserId}`)
-          : Promise.resolve(null),
-      ]);
+      try {
+        setIsProfileLoading(true);
+        const [profileRes, currentUserRes] = await Promise.all([
+          API.get(`/users/${id}`),
+          currentUserId
+            ? API.get(`/users/${currentUserId}`)
+            : Promise.resolve(null),
+        ]);
 
-      setUser(profileRes.data);
-      setViewer(currentUserRes?.data || null);
-      setProfileDraft({
-        name: profileRes.data.name || "",
-        role: profileRes.data.role || "",
-        location: profileRes.data.location || "",
-        bio: profileRes.data.bio || "",
-        profileImage: profileRes.data.profileImage || "",
-      });
-      setFollowing(currentUserRes?.data?.following || []);
+        setUser(profileRes.data);
+        setViewer(currentUserRes?.data || null);
+        setProfileDraft({
+          name: profileRes.data.name || "",
+          role: profileRes.data.role || "",
+          location: profileRes.data.location || "",
+          bio: profileRes.data.bio || "",
+          skillsText: Array.isArray(profileRes.data.skills)
+            ? profileRes.data.skills.join(", ")
+            : "",
+          profileImage: profileRes.data.profileImage || "",
+        });
+        setFollowing(currentUserRes?.data?.following || []);
+      } finally {
+        setIsProfileLoading(false);
+      }
     };
 
     fetchData();
@@ -77,15 +93,26 @@ const Profile = () => {
     return () => clearInterval(timer);
   }, []);
 
-  if (!user) return <p className="loading"></p>;
+  if (isProfileLoading || !user) {
+    return <CircleLoader fullScreen size="lg" label="Loading profile..." />;
+  }
 
-  const aboutText =
-    user.bio ||
-    user.jobs?.find((job) => job.description?.trim())?.description ||
-    "No bio added yet.";
+  const isOwnProfile = currentUserId === user._id;
+  const hasBio = Boolean(user.bio && user.bio.trim());
+  const userSkills = Array.isArray(user.skills) ? user.skills : [];
 
   const handleLogout = () => {
     logoutUser(navigate);
+  };
+
+  const handleShareProfile = async () => {
+    const shareUrl = `${window.location.origin}/profile/${user._id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Profile link copied!", "success");
+    } catch {
+      showToast(shareUrl, "info");
+    }
   };
 
   const handleToggleFollow = async () => {
@@ -104,7 +131,7 @@ const Profile = () => {
           : prevUser,
       );
     } catch (err) {
-      alert(err.response?.data?.message || "Follow failed");
+      showToast(err.response?.data?.message || "Follow failed", "error");
     }
   };
 
@@ -129,7 +156,7 @@ const Profile = () => {
       const res = await API.patch(`/users/${userId}/follow`, {});
       setFollowing(res.data.following || []);
     } catch (err) {
-      alert(err.response?.data?.message || "Follow failed");
+      showToast(err.response?.data?.message || "Follow failed", "error");
       console.error(err);
     }
   };
@@ -140,12 +167,16 @@ const Profile = () => {
 
   const openConnections = async (type) => {
     try {
+      setConnectionsTitle(type === "followers" ? "Followers" : "Following");
+      setConnections([]);
+      setConnectionsOpen(true);
+      setIsConnectionsLoading(true);
       const res = await API.get(`/users/${id}/${type}`);
       setConnections(res.data || []);
-      setConnectionsTitle(type === "followers" ? "Followers" : "Following");
-      setConnectionsOpen(true);
     } catch (err) {
-      alert(err.response?.data?.message || "Unable to load list");
+      showToast(err.response?.data?.message || "Unable to load list", "error");
+    } finally {
+      setIsConnectionsLoading(false);
     }
   };
 
@@ -155,7 +186,7 @@ const Profile = () => {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please choose an image file");
+      showToast("Please choose an image file", "warning");
       return;
     }
 
@@ -169,6 +200,7 @@ const Profile = () => {
       role: user?.role || "",
       location: user?.location || "",
       bio: user?.bio || "",
+      skillsText: Array.isArray(user?.skills) ? user.skills.join(", ") : "",
       profileImage: user?.profileImage || "",
     });
     setProfileFormOpen(true);
@@ -188,7 +220,7 @@ const Profile = () => {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please choose an image file");
+      showToast("Please choose an image file", "warning");
       return;
     }
 
@@ -199,7 +231,14 @@ const Profile = () => {
   const handleSaveProfile = async () => {
     try {
       setIsSavingProfile(true);
-      const res = await API.patch(`/users/${user._id}/profile`, profileDraft);
+      const skills = (profileDraft.skillsText || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await API.patch(`/users/${user._id}/profile`, {
+        ...profileDraft,
+        skills,
+      });
       setUser((prevUser) =>
         prevUser
           ? {
@@ -209,8 +248,9 @@ const Profile = () => {
           : prevUser,
       );
       setProfileFormOpen(false);
+      showToast("Profile updated!", "success");
     } catch (err) {
-      alert(err.response?.data?.message || "Unable to update profile");
+      showToast(err.response?.data?.message || "Unable to update profile", "error");
     } finally {
       setIsSavingProfile(false);
     }
@@ -262,8 +302,9 @@ const Profile = () => {
               );
               setPendingCoverImage(null);
             } catch (err) {
-              alert(
+              showToast(
                 err.response?.data?.message || "Unable to update cover image",
+                "error",
               );
             }
           }}
@@ -324,15 +365,64 @@ const Profile = () => {
             onOpenFollowing={() => openConnections("following")}
             onCoverImageChange={handleCoverImageChange}
             onEditProfileClick={handleOpenProfileForm}
+            onShareProfile={handleShareProfile}
             onProfileImagePreview={() => setIsProfileImageOpen(true)}
           />
 
-          {/* about section */}
           <div className="profile-grid">
-            <div className="profile-card">
-              <h2>About</h2>
-              <div className="profile-job-item">
-                <p>{aboutText}</p>
+            <div className="profile-left-column">
+              <div className="profile-card">
+                <h2>About</h2>
+                {hasBio ? (
+                  <p className="profile-about-copy">{user.bio}</p>
+                ) : (
+                  <div className="profile-empty-box">
+                    <p>
+                      {isOwnProfile
+                        ? "Share a short summary about your background and goals."
+                        : "No bio added yet."}
+                    </p>
+                    {isOwnProfile ? (
+                      <button
+                        type="button"
+                        className="profile-btn-outlined"
+                        onClick={handleOpenProfileForm}
+                      >
+                        Add bio
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+
+              <div className="profile-card">
+                <h2>Skills</h2>
+                {userSkills.length ? (
+                  <div className="profile-skills-list">
+                    {userSkills.map((skill, idx) => (
+                      <span key={`${skill}-${idx}`} className="profile-skill-pill">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="profile-empty-box">
+                    <p>
+                      {isOwnProfile
+                        ? "Highlight your top tools and strengths."
+                        : "No skills added yet."}
+                    </p>
+                    {isOwnProfile ? (
+                      <button
+                        type="button"
+                        className="profile-btn-outlined"
+                        onClick={handleOpenProfileForm}
+                      >
+                        Add skills
+                      </button>
+                    ) : null}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -346,6 +436,7 @@ const Profile = () => {
               getRelativePostTime={getRelativePostTime}
               onOpenProfile={(userId) => navigate(`/profile/${userId}`)}
               onOpenPost={(postId) => navigate(`/dashboard?post=${postId}`)}
+              onCreatePost={() => navigate("/dashboard")}
               followingIds={following}
               onToggleFollow={toggleFollow}
               onMessageUser={(userId) => navigate(`/messages/${userId}`)}
@@ -365,6 +456,7 @@ const Profile = () => {
         <ProfileConnectionsModal
           connectionsTitle={connectionsTitle}
           connections={connections}
+          isLoading={isConnectionsLoading}
           renderAvatar={renderAvatar}
           onClose={() => setConnectionsOpen(false)}
           onOpenProfile={(userId) => {

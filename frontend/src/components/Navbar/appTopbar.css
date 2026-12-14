@@ -1,0 +1,444 @@
+/* ==========================================================================
+   HireHub Unified Navbar (#0f2e23, #1c4033, #2a5444, #c9f26b, Figtree)
+   ========================================================================== */
+
+.navbar.navbar,
+.dashboard-page .navbar {
+  min-height: 72px;
+  padding: 12px 32px;
+  background: #0f2e23;
+  background-color: #0f2e23;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+  border-bottom: 1px solid #1c4033;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 98;
+  box-sizing: border-box;
+  font-family: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+}
+
+/* Left: Logo + Search */
+.navbar .navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.navbar .dashboard-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.navbar .dashboard-badge {
+  min-height: 44px;
+  color: #ffffff;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  font-family: "Figtree", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.navbar .dashboard-badge:hover {
+  background: #1c4033;
+  color: #ffffff;
+}
+
+.navbar .search-dropdown-wrapper {
+  position: relative;
+}
+
+.navbar .search-dropdown-wrapper input {
+  width: 220px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid #2a5444;
+  background: #1c4033;
+  box-shadow: none;
+  color: #ffffff;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  transition: width 0.2s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.navbar .search-dropdown-wrapper input::placeholder {
+  color: #bdd0c7;
+}
+
+.navbar .search-dropdown-wrapper input:hover {
+  background: #2a5444;
+}
+
+.navbar .search-dropdown-wrapper input:focus {
+  outline: 2px solid #c9f26b;
+  outline-offset: 2px;
+  width: 250px;
+  background: #1c4033;
+  border-color: #c9f26b;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Centre: Home, Jobs, Messages, Alerts inside #1c4033 pill */
+.navbar .Navbar-List {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar .Navbar-List .menu {
+  display: none;
+}
+
+.navbar .Navbar-List ul {
+  margin: 0;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  background: #1c4033;
+  border: 1px solid #2a5444;
+  border-radius: 999px;
+}
+
+.navbar .Navbar-List li {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.navbar .Navbar-List li>button.navbar-pill-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #e6f0eb;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.navbar .Navbar-List li>button.navbar-pill-item:hover {
+  background: #2a5444;
+  color: #ffffff;
+  transform: none;
+}
+
+.navbar .Navbar-List li>button.navbar-pill-item.is-active {
+  background: #ffffff;
+  color: #14513d;
+}
+
+.navbar .Navbar-List li>button.navbar-pill-item.is-active:hover {
+  background: #ffffff;
+  color: #14513d;
+}
+
+.navbar .notification-badge {
+  position: static;
+  margin-left: 2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #c9f26b;
+  color: #0f2e23;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Right: Outlined Logout + Circular Lime Avatar */
+.navbar .dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.navbar .logout-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  color: #ffffff;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid rgba(189, 208, 199, 0.45);
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.navbar .logout-btn:hover {
+  background: #2a5444;
+  border-color: #bdd0c7;
+  color: #ffffff;
+}
+
+.navbar .navbar-lime-avatar-btn {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border-radius: 50%;
+  border: none;
+  background: #2a5444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.navbar .navbar-lime-avatar-btn:hover {
+  transform: scale(1.04);
+  filter: brightness(1.04);
+}
+
+.navbar .navbar-lime-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c9f26b;
+  color: #0f2e23;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* Visible Keyboard Focus States */
+.navbar button:focus-visible,
+.navbar input:focus-visible {
+  outline: 2px solid #c9f26b;
+  outline-offset: 2px;
+}
+
+/* Responsive Wrapping */
+@media (max-width: 1024px) {
+  .navbar {
+    padding: 12px 20px;
+  }
+
+  .navbar .Navbar-List {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .navbar .Navbar-List ul {
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 640px) {
+
+  .navbar.navbar,
+  .dashboard-page .navbar {
+    min-height: 64px;
+    padding: 10px 12px;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .navbar .navbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .navbar .dashboard-badge {
+    padding: 8px 6px;
+    font-size: 19px;
+  }
+
+  .navbar .search-dropdown-wrapper {
+    display: none;
+  }
+
+  .navbar .dashboard-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .navbar .logout-btn,
+  .navbar .mobile-profile-menu {
+    display: none;
+  }
+
+  .navbar .mobile-search-menu {
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .navbar .mobile-search-trigger {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #2a5444;
+    background: #1c4033;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .navbar .mobile-search-trigger:hover {
+    background: #2a5444;
+  }
+
+  .navbar .mobile-search-dropdown {
+    position: fixed;
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    z-index: 150;
+    padding: 10px;
+    border-radius: 14px;
+    background: #0f2e23;
+    border: 1px solid #2a5444;
+    box-sizing: border-box;
+  }
+
+  .navbar .mobile-search-dropdown input {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid #2a5444;
+    background: #1c4033;
+    color: #ffffff;
+    font-family: "Figtree", sans-serif;
+    font-size: 14px;
+  }
+
+  .navbar .mobile-search-dropdown input::placeholder {
+    color: #bdd0c7;
+  }
+
+  .navbar .navbar-lime-avatar-btn {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Fixed Bottom Tab Bar */
+  .navbar .Navbar-List {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 140;
+    background: #0f2e23;
+    border-top: 1px solid #1c4033;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+  }
+
+  .navbar .Navbar-List ul {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    overflow: visible;
+  }
+
+  .navbar .Navbar-List li {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .navbar .Navbar-List li>button.navbar-pill-item {
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .navbar .Navbar-List li>button.navbar-pill-item svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .navbar .notification-badge {
+    position: absolute;
+    top: 3px;
+    right: 14%;
+    margin-left: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
+  .navbar .notification-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    max-height: 60vh;
+  }
+
+  .dashboard-page {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

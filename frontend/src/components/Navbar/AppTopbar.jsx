@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import API from "../../services/api";
 import { Search } from "lucide-react";
 import Navbar from "./Navbar";
+import "./appTopbar.css";
 import { renderAvatar } from "../../utils/userHelpers";
 
 const AppTopbar = ({
@@ -74,17 +75,19 @@ const AppTopbar = ({
 
   return (
     <div className="navbar">
-      <div className="dashboard-brand">
-        <button className="dashboard-badge" onClick={onBrandClick}>HireHub</button>
-      </div>
-      <Navbar />
-      <div className="dashboard-toolbar">
+      <div className="navbar-left">
+        <div className="dashboard-brand">
+          <button type="button" className="dashboard-badge" onClick={onBrandClick}>
+            HireHub
+          </button>
+        </div>
         <div className="search-dropdown-wrapper">
           <input
             type="text"
             placeholder={searchPlaceholder}
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
+            aria-label="Search jobs or users"
           />
 
           {search.trim() ? (
@@ -130,10 +133,30 @@ const AppTopbar = ({
             </div>
           ) : null}
         </div>
+      </div>
 
-        <button className="logout-btn" onClick={onLogout}>
+      <Navbar />
+
+      <div className="dashboard-toolbar">
+        <button type="button" className="logout-btn" onClick={onLogout}>
           Logout
         </button>
+
+        {currentUserId ? (
+          <button
+            type="button"
+            className="navbar-lime-avatar-btn"
+            onClick={() => onUserSelect(currentUserId)}
+            aria-label="Open your profile"
+            title={resolvedCurrentUser?.name || "Profile"}
+          >
+            {renderAvatar(
+              resolvedCurrentUser?.name || "You",
+              resolvedCurrentUser?.profileImage,
+              "navbar-lime-avatar"
+            )}
+          </button>
+        ) : null}
 
         <div className="mobile-search-menu" ref={mobileSearchRef}>
           <button

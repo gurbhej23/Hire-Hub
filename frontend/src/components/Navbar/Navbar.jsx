@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import API from "../../services/api";
 import "./navbar.css";
-import { getCurrentUserId, renderAvatar } from "../../utils/userHelpers";
 import {
-  House, UserRound, BriefcaseBusiness, MessageSquareMore, Bell, Menu
+  House, BriefcaseBusiness, MessageSquareMore, Bell, Menu
 } from "lucide-react";
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [people, setPeople] = useState([]);
   const [peopleError, setPeopleError] = useState("");
   const [isPeopleLoading, setIsPeopleLoading] = useState(false);
@@ -19,27 +19,28 @@ const Navbar = () => {
   const [isPeopleOpen, setIsPeopleOpen] = useState(false);
   const peoplePanelRef = useRef(null);
 
-  const currentUserId = getCurrentUserId();
-
   const nextPage = () => {
-    window.location.href = "/dashboard";
+    navigate("/dashboard");
   };
 
   const openMessages = () => {
     navigate("/messages");
   };
 
-  const openProfile = () => {
-    if (!currentUserId) return;
-    navigate(`/profile/${currentUserId}`);
-  };
+  const isHomeActive =
+    !isPeopleOpen &&
+    (location.pathname === "/dashboard" || location.pathname === "/");
+  const isMessagesActive =
+    !isPeopleOpen && location.pathname.startsWith("/messages");
+  const isAlertsActive =
+    !isPeopleOpen && location.pathname.startsWith("/notifications");
 
   const fetchConversations = async () => {
     try {
       const res = await API.get("/messages");
       setConversations(res.data || []);
     } catch (error) {
-      console.log(error);
+      if (error.response?.status !== 401) console.error(error);
     }
   };
 
@@ -48,7 +49,7 @@ const Navbar = () => {
       const res = await API.get("/notifications");
       setUnreadCount(res.data.unreadCount || 0);
     } catch (error) {
-      console.log(error);
+      if (error.response?.status !== 401) console.error(error);
     }
   };
 
@@ -57,7 +58,7 @@ const Navbar = () => {
       const res = await API.get("/messages/unread-count");
       setUnreadMessageCount(res.data.unreadCount || 0);
     } catch (error) {
-      console.log(error);
+      if (error.response?.status !== 401) console.error(error);
     }
   };
 
@@ -111,11 +112,27 @@ const Navbar = () => {
       }
     };
 
+    const onRealtimeNotification = () => {
+      fetchNotifications();
+    };
+
+    const onRealtimeMessage = () => {
+      fetchUnreadMessages();
+      fetchConversations();
+    };
+
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("hirehub:notification-new", onRealtimeNotification);
+    window.addEventListener("hirehub:message-new", onRealtimeMessage);
 
     return () => {
       clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener(
+        "hirehub:notification-new",
+        onRealtimeNotification
+      );
+      window.removeEventListener("hirehub:message-new", onRealtimeMessage);
     };
   }, []);
 
@@ -164,18 +181,25 @@ const Navbar = () => {
       </button>
       <ul id="menu" className={isMenuOpen ? "is-open" : ""}>
         <li>
-          <button onClick={() => { nextPage(); closeMenu(); }}>
-            <House />
+          <button
+            type="button"
+            className={`navbar-pill-item ${isHomeActive ? "is-active" : ""}`}
+            onClick={() => { nextPage(); closeMenu(); }}
+          >
+            <House size={18} />
+            <span>Home</span>
           </button>
         </li>
         <li className="notification-item" ref={peoplePanelRef}>
           <button
             type="button"
+            className={`navbar-pill-item ${isPeopleOpen ? "is-active" : ""}`}
             onClick={handlePeopleToggle}
-            aria-label="Open people"
-            title="People"
+            aria-label="Open jobs and people"
+            title="Jobs"
           >
-            <BriefcaseBusiness />
+            <BriefcaseBusiness size={18} />
+            <span>Jobs</span>
           </button>
           {isPeopleOpen ? (
             <div className="notification-panel people-panel">
@@ -220,46 +244,41 @@ const Navbar = () => {
             </div>
           ) : null}
         </li>
-	        <li className="notification-item">
-	          <button
-	            type="button"
-	            onClick={() => {
-	              openMessages();
-	              closeMenu();
-	              setIsPeopleOpen(false);
-	            }}
-	          >
-	            <MessageSquareMore />
-	            {unreadMessageCount > 0 ? (
-	              <span className="notification-badge"></span>
-	            ) : null}
-	          </button>
-	        </li>
-	        <li className="notification-item">
-	          <button
-	            type="button"
-	            onClick={() => {
-	              navigate("/notifications");
-	              closeMenu();
-	            }}
-	          >
-	            <Bell />
-	            {unreadCount > 0 ? (
-	              <span className="notification-badge"></span>
-	            ) : null}
-	          </button>
-	        </li>
-        <li>
+        <li className="notification-item">
           <button
             type="button"
+            className={`navbar-pill-item ${isMessagesActive ? "is-active" : ""}`}
             onClick={() => {
-              openProfile();
+              openMessages();
+              closeMenu();
+              setIsPeopleOpen(false);
+            }}
+          >
+            <MessageSquareMore size={18} />
+            <span>Messages</span>
+            {unreadMessageCount > 0 ? (
+              <span className="notification-badge">
+                {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
+              </span>
+            ) : null}
+          </button>
+        </li>
+        <li className="notification-item">
+          <button
+            type="button"
+            className={`navbar-pill-item ${isAlertsActive ? "is-active" : ""}`}
+            onClick={() => {
+              navigate("/notifications");
               closeMenu();
             }}
-            aria-label="Open profile"
-            title="Profile"
           >
-            <UserRound />
+            <Bell size={18} />
+            <span>Alerts</span>
+            {unreadCount > 0 ? (
+              <span className="notification-badge">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : null}
           </button>
         </li>
       </ul>

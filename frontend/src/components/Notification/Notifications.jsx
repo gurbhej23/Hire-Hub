@@ -1,13 +1,48 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../../services/api";
 import "../Dashboard/dashboard.css";
 import AppTopbar from "../Navbar/AppTopbar";
 import NotificationListItem from "./NotificationListItem";
 import NotificationsHeader from "./NotificationsHeader";
+import CircleLoader from "../Loader/CircleLoader";
+import { useToast } from "../Toast/ToastContext";
 import { logoutUser } from "../../utils/session";
 import { getCurrentUserId, getRelativePostTime, renderAvatar } from "../../utils/userHelpers";
 import "./notifications.css";
+
+const groupNotificationsByDate = (items = []) => {
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+  const startOfWeek = startOfToday - 6 * 86400000;
+
+  const groups = {
+    Today: [],
+    Yesterday: [],
+    "Earlier this week": [],
+    Earlier: [],
+  };
+
+  items.forEach((item) => {
+    const time = new Date(item.createdAt).getTime();
+    if (Number.isNaN(time) || time >= startOfToday) {
+      groups.Today.push(item);
+    } else if (time >= startOfYesterday) {
+      groups.Yesterday.push(item);
+    } else if (time >= startOfWeek) {
+      groups["Earlier this week"].push(item);
+    } else {
+      groups.Earlier.push(item);
+    }
+  });
+
+  return Object.entries(groups).filter(([, list]) => list.length > 0);
+};
 
 const getNotificationTargetLink = (notification) => {
   const directLink = notification?.link || "";
@@ -35,10 +70,12 @@ const Notifications = () => {
   const [users, setUsers] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [activeMenuId, setActiveMenuId] = useState("");
-  const [toast, setToast] = useState("");
+  const [confirmDeleteAllOpen, setConfirmDeleteAllOpen] = useState(false);
+  const { showToast } = useToast();
   const menuRef = useRef(null);
 
   const fetchCurrentUser = async () => {
@@ -55,11 +92,14 @@ const Notifications = () => {
 
   const fetchNotifications = async () => {
     try {
+      setIsLoading(true);
       const res = await API.get("/notifications");
       setNotifications(res.data.notifications || []);
       setUnreadCount(res.data.unreadCount || 0);
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -75,13 +115,6 @@ const Notifications = () => {
 
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-
-    const timer = setTimeout(() => setToast(""), 2200);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -164,9 +197,10 @@ const Notifications = () => {
       await API.delete("/notifications");
       setNotifications([]);
       setUnreadCount(0);
-      setToast("All notifications deleted");
+      setConfirmDeleteAllOpen(false);
+      showToast("All notifications deleted", "success");
     } catch (error) {
-      setToast(error.response?.data?.message || "Unable to delete notifications");
+      showToast(error.response?.data?.message || "Unable to delete notifications", "error");
     }
   };
 
@@ -175,14 +209,19 @@ const Notifications = () => {
       await API.patch("/notifications/read-all");
       setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
       setUnreadCount(0);
+      showToast("All notifications marked as read", "success");
     } catch (error) {
-      setToast(error.response?.data?.message || "Unable to update notifications");
+      showToast(error.response?.data?.message || "Unable to update notifications", "error");
     }
   };
 
+  const groupedNotifications = useMemo(
+    () => groupNotificationsByDate(notifications),
+    [notifications]
+  );
+
   return (
     <div className="dashboard-page notifications-page">
-      {toast ? <div className="app-toast app-toast-success">{toast}</div> : null}
       <AppTopbar
         onBrandClick={() => navigate("/dashboard")}
         search={search}
@@ -199,36 +238,84 @@ const Notifications = () => {
       <div className="notifications-shell">
         <NotificationsHeader
           unreadCount={unreadCount}
+          hasNotifications={notifications.length > 0}
           onMarkAllRead={handleMarkAllRead}
-          onDeleteAll={handleDeleteAllNotifications}
+          onDeleteAll={() => setConfirmDeleteAllOpen(true)}
         />
 
         <div className="notifications-list">
-          {notifications.length ? (
-            notifications.map((notification) => (
-              <NotificationListItem
-                key={notification._id}
-                notification={notification}
-                now={now}
-                activeMenuId={activeMenuId}
-                menuRef={menuRef}
-                renderAvatar={renderAvatar}
-                getRelativePostTime={getRelativePostTime}
-                onOpenNotification={handleOpenNotification}
-                onToggleMenu={(notificationId) =>
-                  setActiveMenuId((prev) =>
-                    prev === notificationId ? "" : notificationId
-                  )
-                }
-                onDeleteNotification={handleDeleteNotification}
-                onViewProfile={(userId) => navigate(`/profile/${userId}`)}
-              />
+          {isLoading ? (
+            <CircleLoader label="Loading notifications..." />
+          ) : groupedNotifications.length ? (
+            groupedNotifications.map(([groupLabel, groupItems]) => (
+              <section key={groupLabel} className="notifications-group">
+                <h2 className="notifications-group-title">{groupLabel}</h2>
+                <div className="notifications-group-items">
+                  {groupItems.map((notification) => (
+                    <NotificationListItem
+                      key={notification._id}
+                      notification={notification}
+                      now={now}
+                      activeMenuId={activeMenuId}
+                      menuRef={menuRef}
+                      renderAvatar={renderAvatar}
+                      getRelativePostTime={getRelativePostTime}
+                      onOpenNotification={handleOpenNotification}
+                      onToggleMenu={(notificationId) =>
+                        setActiveMenuId((prev) =>
+                          prev === notificationId ? "" : notificationId
+                        )
+                      }
+                      onDeleteNotification={handleDeleteNotification}
+                      onViewProfile={(userId) => navigate(`/profile/${userId}`)}
+                    />
+                  ))}
+                </div>
+              </section>
             ))
           ) : (
             <div className="notifications-empty">No notifications yet</div>
           )}
         </div>
       </div>
+
+      {confirmDeleteAllOpen ? (
+        <div
+          className="notifications-confirm-backdrop"
+          onClick={() => setConfirmDeleteAllOpen(false)}
+        >
+          <div
+            className="notifications-confirm-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete all notifications"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Delete all notifications?</h2>
+            <p>
+              This will permanently remove all {notifications.length}{" "}
+              notification{notifications.length === 1 ? "" : "s"}. This action
+              cannot be undone.
+            </p>
+            <div className="notifications-confirm-actions">
+              <button
+                type="button"
+                className="notifications-confirm-cancel"
+                onClick={() => setConfirmDeleteAllOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="notifications-confirm-delete"
+                onClick={handleDeleteAllNotifications}
+              >
+                Delete all
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

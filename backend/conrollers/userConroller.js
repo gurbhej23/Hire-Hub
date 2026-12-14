@@ -182,10 +182,13 @@ export const updateProfile = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const fields = ["name", "role", "location", "bio", "profileImage"];
+    const fields = ["name", "role", "location", "bio", "skills", "profileImage"];
     fields.forEach((field) => {
       if (typeof req.body[field] !== "undefined") {
-        user[field] = req.body[field];
+        user[field] =
+          field === "skills" && Array.isArray(req.body[field])
+            ? req.body[field].map((s) => String(s).trim()).filter(Boolean)
+            : req.body[field];
       }
     });
 
@@ -199,6 +202,7 @@ export const updateProfile = async (req, res) => {
         role: user.role,
         location: user.location,
         bio: user.bio,
+        skills: user.skills || [],
         profileImage: user.profileImage,
         coverImage: user.coverImage,
       },

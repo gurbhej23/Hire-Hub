@@ -6,6 +6,8 @@ import AppTopbar from "../Navbar/AppTopbar";
 import DashboardProfileCard from "./DashboardProfileCard";
 import DashboardPostCard from "./DashboardPostCard";
 import DashboardSuggestedPeople from "./DashboardSuggestedPeople";
+import CircleLoader from "../Loader/CircleLoader";
+import "./dashboardTheme.css";
 import {
   getCurrentUserId,
   getRelativePostTime,
@@ -143,6 +145,7 @@ const buildDemoJobFromForm = (form, currentUser) => ({
   description: form.description || "",
   mediaUrl: form.mediaUrl || "",
   mediaType: form.mediaType || "",
+  mediaGallery: Array.isArray(form.mediaGallery) ? form.mediaGallery : [],
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   likes: [],
@@ -246,7 +249,7 @@ const Dashboard = () => {
       setCurrentUser(res.data);
       setFollowing(res.data.following || []);
     } catch (err) {
-      console.log(err);
+      if (err.response?.status !== 401) console.error(err);
     }
   };
 
@@ -258,7 +261,7 @@ const Dashboard = () => {
         .slice(0, 6);
       setSuggestedUsers(nextUsers);
     } catch (err) {
-      console.log(err);
+      if (err.response?.status !== 401) console.error(err);
     }
   };
 
@@ -328,7 +331,15 @@ const Dashboard = () => {
     }
 
     const res = await API.post("/jobs", form);
-    handleJobAdded(res.data);
+    const createdPost =
+      res.data &&
+      (!Array.isArray(res.data.mediaGallery) ||
+        res.data.mediaGallery.length === 0) &&
+      Array.isArray(form.mediaGallery) &&
+      form.mediaGallery.length > 0
+        ? { ...res.data, mediaGallery: form.mediaGallery }
+        : res.data;
+    handleJobAdded(createdPost);
   };
 
   const handleUpdate = async (updatedData) => {
@@ -1024,125 +1035,122 @@ const Dashboard = () => {
   };
   return (
     <>
-    <div className="dashboard-page">
-      {toast ? (
-        <div className={`app-toast app-toast-${toast.type}`}>
-          {toast.message}
-        </div>
-      ) : null}
+      <div className="dashboard-page dashboard-home">
+        {toast ? (
+          <div className={`app-toast app-toast-${toast.type}`}>
+            {toast.message}
+          </div>
+        ) : null}
 
-      {/* Navbar */}
-      <AppTopbar
-        onBrandClick={nextPage}
-        search={search}
-        onSearchChange={handleSearch}
-        users={users}
-        isSearching={isSearching}
-        currentUserId={currentUserId}
-        currentUser={currentUser}
-        followingIds={following}
-        onToggleFollow={toggleFollow}
-        onUserSelect={(userId) => navigate(`/profile/${userId}`)}
-        onLogout={handleLogout}
-      />
+        {/* Navbar */}
+        <AppTopbar
+          onBrandClick={nextPage}
+          search={search}
+          onSearchChange={handleSearch}
+          users={users}
+          isSearching={isSearching}
+          currentUserId={currentUserId}
+          currentUser={currentUser}
+          followingIds={following}
+          onToggleFollow={toggleFollow}
+          onUserSelect={(userId) => navigate(`/profile/${userId}`)}
+          onLogout={handleLogout}
+        />
 
-      {/* Add job */}
-      <div className="dashboard-main">
-        <div className="dashboard-container">
-
-          {!isNotificationPostView ? (
-            <DashboardProfileCard
-              currentUser={currentUser}
-              currentUserName={currentUserName}
-              currentUserDescription={currentUserDescription}
-              followerCount={followerCount}
-              followingCount={followingCount}
-              renderAvatar={renderAvatar}
-              onOpenProfile={handleOpenProfile}
-            />
-          ) : null}
-          <div className="dashboard-center-column">
+        {/* Add job */}
+        <div className="dashboard-main">
+          <div className="dashboard-container">
 
             {!isNotificationPostView ? (
-              editJob ? (
-                <AddJob
-                  editJob={editJob}
-                  onUpdate={handleUpdate}
-                  currentUser={currentUser}
-                  onOpenProfile={handleOpenProfile}
-                />
-              ) : (
-                <AddJob
-                  onCreateJob={handleCreateJob}
-                  onJobAdded={handleJobAdded}
-                  currentUser={currentUser}
-                  onOpenProfile={handleOpenProfile}
-                />
-              )
+              <DashboardProfileCard
+                currentUser={currentUser}
+                currentUserName={currentUserName}
+                currentUserDescription={currentUserDescription}
+                followerCount={followerCount}
+                followingCount={followingCount}
+                renderAvatar={renderAvatar}
+                onOpenProfile={handleOpenProfile}
+              />
             ) : null}
+            <div className="dashboard-center-column">
 
-            <div className="jobList-flex dashboard-new-posts-card">
-              {isLoading ? (
-                <div className="dashboard-skeleton-list">
-                  <div className="dashboard-skeleton-card" />
-                  <div className="dashboard-skeleton-card" />
-                </div>
-              ) : isNotificationPostView && filteredJobs.length === 0 ? (
-                <div className="dashboard-empty">This post is unavailable</div>
-              ) : jobs.length === 0 ? (
-                <div className="dashboard-empty">No posts available</div>
-              ) : (
-                filteredJobs.map((job) => (
-                  <DashboardPostCard
-                    key={job._id}
-                    job={job}
+              {!isNotificationPostView ? (
+                editJob ? (
+                  <AddJob
+                    editJob={editJob}
+                    onUpdate={handleUpdate}
                     currentUser={currentUser}
-                    currentUserId={currentUserId}
-                    now={now}
-                    renderAvatar={renderAvatar}
-                    getRelativePostTime={getRelativePostTime}
                     onOpenProfile={handleOpenProfile}
-                    onEdit={setEditJob}
-                    onDelete={handleDelete}
-                    onLike={handleLike}
-                    onComment={handleComment}
-                    onCommentEdit={handleCommentEdit}
-                    onCommentDelete={handleCommentDelete}
-                    onCommentLike={handleCommentLike}
-                    onCommentReply={handleCommentReply}
-                    onReplyEdit={handleReplyEdit}
-                    onReplyDelete={handleReplyDelete}
-	                    onReplyLike={handleReplyLike}
-	                    onRepost={handleRepost}
-	                    onShare={handleShare}
-                    onMessageUser={handleMessageUser}
-                    onToggleFollow={toggleFollow}
-                    followingIds={following}
-                    repostTargetId={repostLookup.get((job.repostOf?._id || job._id)?.toString()) || ""}
-                    onOpenPost={(postId) => navigate(`/dashboard?post=${postId}`)}
+                  />
+                ) : (
+                  <AddJob
+                    onCreateJob={handleCreateJob}
+                    onJobAdded={handleJobAdded}
+                    currentUser={currentUser}
+                    onOpenProfile={handleOpenProfile}
+                  />
+                )
+              ) : null}
+
+              <div className="jobList-flex dashboard-new-posts-card">
+                {isLoading ? (
+                  <CircleLoader label="Loading feed..." />
+                ) : isNotificationPostView && filteredJobs.length === 0 ? (
+                  <div className="dashboard-empty">This post is unavailable</div>
+                ) : jobs.length === 0 ? (
+                  <div className="dashboard-empty">No posts available</div>
+                ) : (
+                  filteredJobs.map((job) => (
+                    <DashboardPostCard
+                      key={job._id}
+                      job={job}
+                      currentUser={currentUser}
+                      currentUserId={currentUserId}
+                      now={now}
+                      renderAvatar={renderAvatar}
+                      getRelativePostTime={getRelativePostTime}
+                      onOpenProfile={handleOpenProfile}
+                      onEdit={setEditJob}
+                      onDelete={handleDelete}
+                      onLike={handleLike}
+                      onComment={handleComment}
+                      onCommentEdit={handleCommentEdit}
+                      onCommentDelete={handleCommentDelete}
+                      onCommentLike={handleCommentLike}
+                      onCommentReply={handleCommentReply}
+                      onReplyEdit={handleReplyEdit}
+                      onReplyDelete={handleReplyDelete}
+                      onReplyLike={handleReplyLike}
+                      onRepost={handleRepost}
+                      onShare={handleShare}
+                      onMessageUser={handleMessageUser}
+                      onToggleFollow={toggleFollow}
+                      followingIds={following}
+                      repostTargetId={repostLookup.get((job.repostOf?._id || job._id)?.toString()) || ""}
+                      onOpenPost={(postId) => navigate(`/dashboard?post=${postId}`)}
                       forceOpenComments={Boolean(targetCommentId || targetReplyId)}
                       highlightedCommentId={targetCommentId}
                       highlightedReplyId={targetReplyId}
-	                  />
-                ))
-              )}
+                    />
+                  ))
+                )}
+              </div>
             </div>
-          </div>
 
-          {!isNotificationPostView ? (
-            <div className="dashboard-right-column">
-              <DashboardSuggestedPeople
-                suggestedUsers={suggestedUsers}
-                following={following}
-                renderAvatar={renderAvatar}
-                onOpenProfile={handleOpenProfile}
-                onToggleFollow={toggleFollow}
-              />
-            </div>
-          ) : null}
+            {!isNotificationPostView ? (
+              <div className="dashboard-right-column">
+                <DashboardSuggestedPeople
+                  suggestedUsers={suggestedUsers}
+                  following={following}
+                  renderAvatar={renderAvatar}
+                  onOpenProfile={handleOpenProfile}
+                  onToggleFollow={toggleFollow}
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div> 
-    </div>
+      </div>
     </>
   );
 };

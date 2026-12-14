@@ -1,7 +1,9 @@
 import {
-  Building2, 
+  Camera,
+  MapPin,
   MessageSquareMore,
   Pencil,
+  Share2,
   UserPlus,
   UserRoundCheck,
 } from "lucide-react";
@@ -18,28 +20,38 @@ const ProfileHeroCard = ({
   onOpenFollowing,
   onCoverImageChange,
   onEditProfileClick,
+  onShareProfile,
   onProfileImagePreview,
-}) => (
-  <div className="profile-hero">
-    <div
-      className="profile-cover"
-      style={user.coverImage ? { backgroundImage: `url(${user.coverImage})` } : undefined}
-    >
-      {currentUserId === user._id ? (
-        <label className="profile-cover-edit" htmlFor="profile-cover-input">
-          <Pencil />
-          <input
-            id="profile-cover-input"
-            type="file"
-            accept="image/*"
-            onChange={onCoverImageChange}
-          />
-        </label>
-      ) : null}
-    </div>
-    <div className="profile-hero-body">
-      <div className="profile-avatar-wrap">
-        <div className="profile-flex">
+}) => {
+  const isOwnProfile = currentUserId === user._id;
+  const isFollowing = following.includes(user._id);
+
+  return (
+    <div className="profile-hero">
+      <div
+        className="profile-cover"
+        style={
+          user.coverImage
+            ? { backgroundImage: `url(${user.coverImage})` }
+            : undefined
+        }
+      >
+        {isOwnProfile ? (
+          <label className="profile-cover-edit" htmlFor="profile-cover-input">
+            <Camera size={16} />
+            <span>Change cover</span>
+            <input
+              id="profile-cover-input"
+              type="file"
+              accept="image/*"
+              onChange={onCoverImageChange}
+            />
+          </label>
+        ) : null}
+      </div>
+
+      <div className="profile-hero-body">
+        <div className="profile-avatar-wrap">
           <button
             type="button"
             className="profile-avatar-button"
@@ -49,81 +61,88 @@ const ProfileHeroCard = ({
             {renderAvatar(
               user.name,
               user.profileImage,
-              user.profileImage ? "profile-avatar" : "profile-avatar profile-avatar-fallback"
+              user.profileImage
+                ? "profile-avatar"
+                : "profile-avatar profile-avatar-fallback"
             )}
           </button>
 
-          <ProfileConnectionsStats
-            followerCount={user.followerCount}
-            followingCount={user.followingCount}
-            onOpenFollowers={onOpenFollowers}
-            onOpenFollowing={onOpenFollowing}
-          />
-        </div>
-
-        <div className="profile-msg ">
-          {currentUserId === user._id ? (
-            <button
-              type="button"
-              className="edit-Btn profile-action-btn profile-action-secondary"
-              onClick={onEditProfileClick}
-              aria-label="Edit profile"
-            >
-              <span><Pencil /></span>
-            </button>
-          ) : null}
-          {currentUserId && currentUserId !== user._id ? (
-            <>
-              <button className="edit-Btn profile-action-btn profile-action-primary" onClick={onToggleFollow}>
-                {following.includes(user._id) ? <UserRoundCheck size={18} /> : <UserPlus size={18} />}
-                {/* {following.includes(user._id) ? "Following" : "Follow"} */}
-              </button>
-              <button className="edit-Btn profile-action-btn profile-action-secondary" onClick={onMessage}>
-                <MessageSquareMore size={18} /> 
-              </button>
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="profile-hero-content">
-        <div className="profile-hero-grid">
-          <div className="profile-intro">
-            <div className="profile-heading-row">
-              <div className="profile-name">
-                <h1>{user.name}</h1>
-              </div>
-              <p>{user.role || "Professional profile"}</p>
-            </div>
-
-            <div className="profile-identity-line">
-              {user.company ? (
-                <span className="profile-identity-chip">
-                  <Building2 size={15} />
-                  {user.company}
-                </span>
-              ) : null}
-              {user.location ? (
-                <span className="profile-identity-chip"> 
-                  {user.location}
-                </span>
-              ) : null}
-            </div>
+          <div className="profile-msg">
+            {isOwnProfile ? (
+              <>
+                <button
+                  type="button"
+                  className="profile-btn-primary"
+                  onClick={onEditProfileClick}
+                >
+                  <Pencil size={16} />
+                  <span>Edit profile</span>
+                </button>
+                <button
+                  type="button"
+                  className="profile-btn-outlined"
+                  onClick={onShareProfile}
+                >
+                  <Share2 size={16} />
+                  <span>Share profile</span>
+                </button>
+              </>
+            ) : currentUserId ? (
+              <>
+                <button
+                  type="button"
+                  className={
+                    isFollowing
+                      ? "profile-btn-outlined"
+                      : "profile-btn-primary"
+                  }
+                  onClick={onToggleFollow}
+                >
+                  {isFollowing ? (
+                    <UserRoundCheck size={16} />
+                  ) : (
+                    <UserPlus size={16} />
+                  )}
+                  <span>{isFollowing ? "Following" : "Follow"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="profile-btn-outlined"
+                  onClick={onMessage}
+                >
+                  <MessageSquareMore size={16} />
+                  <span>Message</span>
+                </button>
+              </>
+            ) : null}
           </div>
+        </div>
 
-          <div className="profile-sidecard">
-            <div className="profile-sidecard-icon">
-              <Building2 size={18} />
-            </div>
-            <div className="profile-sidecard-copy">
-              <strong>{user.company || "HireHub member"}</strong>
-              <span>{user.role || "Professional profile"}</span>
-            </div>
+        <div className="profile-hero-content">
+          <h1 className="profile-hero-name">{user.name}</h1>
+          <p className="profile-hero-title">
+            {user.role || "HireHub member"}
+          </p>
+
+          <div className="profile-hero-meta-row">
+            {user.location ? (
+              <span className="profile-hero-location">
+                <MapPin size={15} />
+                <span>{user.location}</span>
+              </span>
+            ) : null}
+
+            <ProfileConnectionsStats
+              followerCount={user.followerCount}
+              followingCount={user.followingCount}
+              onOpenFollowers={onOpenFollowers}
+              onOpenFollowing={onOpenFollowing}
+            />
           </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ProfileHeroCard;

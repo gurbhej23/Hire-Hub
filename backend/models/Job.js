@@ -73,6 +73,19 @@ const jobSchema = new mongoose.Schema(
       enum: ["", "image", "video"],
       default: "",
     },
+    mediaGallery: [
+      {
+        url: {
+          type: String,
+          required: true,
+        },
+        type: {
+          type: String,
+          enum: ["image", "video"],
+          default: "image",
+        },
+      },
+    ],
     postedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

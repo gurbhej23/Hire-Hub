@@ -20,7 +20,14 @@ API.interceptors.request.use((req) => {
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.code === "ECONNABORTED") {
+    if (
+      error.response?.status === 401 &&
+      !error.config?.url?.includes("/auth/login") &&
+      localStorage.getItem("token")
+    ) {
+      localStorage.removeItem("token");
+      window.dispatchEvent(new Event("hirehub:auth-expired"));
+    } else if (error.code === "ECONNABORTED") {
       error.userMessage =
         "Server response timeout. Check backend and MongoDB connection.";
     } else if (!error.response) {

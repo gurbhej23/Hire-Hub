@@ -1,7 +1,49 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Globe,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  Smile,
+  Trash2,
+  Video,
+  X,
+} from "lucide-react";
 import API from "../services/api";
 import { getInitials } from "../utils/userHelpers";
+import { useToast } from "./Toast/ToastContext";
 import "../App.css";
+import "./addPostModal.css";
+
+const QUICK_EMOJIS = [
+  "😀",
+  "🎉",
+  "🚀",
+  "💼",
+  "🔥",
+  "👏",
+  "💡",
+  "✅",
+  "❤️",
+  "🙌",
+  "💪",
+  "✨",
+  "📌",
+  "🤝",
+  "🎯",
+  "😍",
+];
+
+const readFileAsDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 const AddJob = ({
   onJobAdded,
@@ -11,6 +53,7 @@ const AddJob = ({
   currentUser,
   onOpenProfile,
 }) => {
+  const { showToast } = useToast();
   const [form, setForm] = useState({
     title: "",
     company: "HireHub",
@@ -19,6 +62,17 @@ const AddJob = ({
     mediaUrl: "",
     mediaType: "",
   });
+
+  // 2-step media post flow: null | "editor" | "share"
+  const [modalStep, setModalStep] = useState(null);
+  const [mediaItems, setMediaItems] = useState([]);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const photoInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+  const addMorePhotoInputRef = useRef(null);
 
   useEffect(() => {
     if (editJob) {
@@ -36,143 +90,478 @@ const AddJob = ({
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const resetComposer = () => {
+    setForm({
+      title: "",
+      company: "HireHub",
+      location: "Online",
+      description: "",
+      mediaUrl: "",
+      mediaType: "",
+    });
+    setMediaItems([]);
+    setActiveMediaIndex(0);
+    setModalStep(null);
+    setShowEmojiPicker(false);
+  };
 
+  const submitPost = async (payloadForm) => {
     try {
+      setIsSubmitting(true);
       if (editJob) {
-        await onUpdate(form);
+        await onUpdate(payloadForm);
       } else if (onCreateJob) {
-        await onCreateJob(form);
+        await onCreateJob(payloadForm);
       } else {
-        const res = await API.post("/jobs", form);
+        const res = await API.post("/jobs", payloadForm);
         onJobAdded(res.data);
       }
-
-      setForm({
-        title: "",
-        company: "HireHub",
-        location: "Online",
-        description: "",
-        mediaUrl: "",
-        mediaType: "",
-      });
+      resetComposer();
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Unable to create post");
+      showToast(
+        err.response?.data?.message || err.message || "Unable to create post",
+        "error"
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleMediaChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitPost(form);
+  };
 
-    if (!file) return;
-
-    const isImage = file.type.startsWith("image/");
-    const isVideo = file.type.startsWith("video/");
-
-    if (!isImage && !isVideo) {
-      alert("Please select an image or video file.");
+  const handleModalPost = async () => {
+    if (!form.title.trim() && mediaItems.length === 0) {
+      showToast("Please write something or attach media.", "warning");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setForm((prev) => ({
-        ...prev,
-        mediaUrl: reader.result,
-        mediaType: isImage ? "image" : "video",
-      }));
+    const activeMedia = mediaItems[0];
+    const payload = {
+      ...form,
+      title: form.title.trim() || "Shared a post",
+      mediaUrl: activeMedia ? activeMedia.url : form.mediaUrl,
+      mediaType: activeMedia ? activeMedia.type : form.mediaType,
+      mediaGallery: mediaItems,
     };
-    reader.readAsDataURL(file);
+    await submitPost(payload);
   };
 
-  const clearMedia = () => {
+  const handleSelectPhoto = async (e, append = false) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+
+    const validImages = files.filter((f) => f.type.startsWith("image/"));
+    if (!validImages.length) {
+      showToast("Please select a photo file.", "warning");
+      return;
+    }
+
+    const loaded = await Promise.all(
+      validImages.map(async (file) => ({
+        url: await readFileAsDataUrl(file),
+        type: "image",
+      }))
+    );
+
+    setMediaItems((prev) => {
+      const next = append ? [...prev, ...loaded] : loaded;
+      setActiveMediaIndex(append ? prev.length : 0);
+      return next;
+    });
+    setModalStep("editor");
+  };
+
+  const handleSelectVideo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("video/")) {
+      showToast("Please select a video file.", "warning");
+      return;
+    }
+
+    const url = await readFileAsDataUrl(file);
+    setMediaItems([{ url, type: "video" }]);
+    setActiveMediaIndex(0);
+    setModalStep("editor");
+  };
+
+  const handleDeleteActiveMedia = () => {
+    setMediaItems((prev) => {
+      const next = prev.filter((_, idx) => idx !== activeMediaIndex);
+      if (next.length === 0) {
+        setModalStep(null);
+        setActiveMediaIndex(0);
+      } else {
+        setActiveMediaIndex((idx) => Math.min(idx, next.length - 1));
+      }
+      return next;
+    });
+  };
+
+  const handleInsertEmoji = (emoji) => {
     setForm((prev) => ({
       ...prev,
-      mediaUrl: "",
-      mediaType: "",
+      title: `${prev.title}${emoji}`,
     }));
+    setShowEmojiPicker(false);
   };
 
+  const activeMedia = mediaItems[activeMediaIndex] || null;
+
   return (
-    <div className="container"> 
-      <form onSubmit={handleSubmit}>
-        <div className="add-post-row">
-          <button
-            type="button"
-            className="add-post-avatar-button"
-            onClick={() => onOpenProfile?.(currentUser?._id)}
-            aria-label="Open your profile"
-          >
-            {currentUser?.profileImage ? (
-              <img
-                src={currentUser.profileImage}
-                alt={currentUser?.name || "User"}
-                className="add-post-avatar"
-              />
-            ) : (
-              <div className="add-post-avatar add-post-avatar-fallback">
-                {getInitials(currentUser?.name || "User")}
-              </div>
-            )}
-          </button>
-          <input
-            className="add-post-input"
-            name="title"
-            placeholder="What do you want to post?"
-            value={form.title}
-            onChange={handleChange}
-            required
-          />
-          <button
-            type="button"
-            className="add-post-media-button"
-            title="Add image or video"
-            aria-label="Add image or video"
-            onClick={() => document.getElementById("post-media-input")?.click()}
-          >
-            <svg
-              className="add-post-media-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <circle cx="8.5" cy="10" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
-            </svg>
-          </button>
-          <input
-            id="post-media-input"
-            className="add-post-hidden-input"
-            type="file"
-            accept="image/*,video/*"
-            onChange={handleMediaChange}
-          />
-        </div>
-        {form.mediaUrl ? (
-          <div className="add-post-media-preview">
-            {form.mediaType === "image" ? (
-              <img src={form.mediaUrl} alt="Selected media" className="add-post-preview-image" />
-            ) : (
-              <video src={form.mediaUrl} className="add-post-preview-video" controls />
-            )}
+    <>
+      <div className="container">
+        <form onSubmit={handleSubmit}>
+          <div className="add-post-row">
             <button
               type="button"
-              className="add-post-clear-media"
-              onClick={clearMedia}
+              className="add-post-avatar-button"
+              onClick={() => onOpenProfile?.(currentUser?._id)}
+              aria-label="Open your profile"
             >
-              Remove
+              {currentUser?.profileImage ? (
+                <img
+                  src={currentUser.profileImage}
+                  alt={currentUser?.name || "User"}
+                  className="add-post-avatar"
+                />
+              ) : (
+                <div className="add-post-avatar add-post-avatar-fallback">
+                  {getInitials(currentUser?.name || "User")}
+                </div>
+              )}
+            </button>
+            <input
+              className="add-post-input"
+              name="title"
+              placeholder="What do you want to post?"
+              value={form.title}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="add-post-actions-bar">
+            <div className="add-post-media-triggers">
+              <button
+                type="button"
+                className="add-post-media-pill add-post-media-pill--video"
+                onClick={() => videoInputRef.current?.click()}
+              >
+                <Video size={17} />
+                <span>Video</span>
+              </button>
+              <button
+                type="button"
+                className="add-post-media-pill add-post-media-pill--photo"
+                onClick={() => photoInputRef.current?.click()}
+              >
+                <ImageIcon size={17} />
+                <span>Photo</span>
+              </button>
+            </div>
+
+            <button type="submit" disabled={isSubmitting}>
+              {editJob ? "Update Post" : "Post"}
             </button>
           </div>
-        ) : null}
-        <button type="submit">{editJob ? "Update Post" : "Post"}</button>
-      </form>
-    </div>
+
+          <input
+            ref={videoInputRef}
+            className="add-post-hidden-input"
+            type="file"
+            accept="video/*"
+            onChange={handleSelectVideo}
+          />
+          <input
+            ref={photoInputRef}
+            className="add-post-hidden-input"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => handleSelectPhoto(e, false)}
+          />
+          <input
+            ref={addMorePhotoInputRef}
+            className="add-post-hidden-input"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => handleSelectPhoto(e, true)}
+          />
+        </form>
+      </div>
+
+      {/* Step 1: Media Editor Modal */}
+      {modalStep === "editor" && (
+        <div
+          className="post-flow-backdrop"
+          onClick={() => setModalStep(null)}
+        >
+          <div
+            className="post-flow-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit media"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="post-flow-header">
+              <h3>Editor</h3>
+              <button
+                type="button"
+                className="post-flow-close"
+                onClick={() => setModalStep(null)}
+                aria-label="Close editor"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="post-editor-body">
+              {activeMedia ? (
+                <div className="post-editor-stage">
+                  {activeMedia.type === "image" ? (
+                    <img src={activeMedia.url} alt="Selected preview" />
+                  ) : (
+                    <video src={activeMedia.url} controls />
+                  )}
+                  <button
+                    type="button"
+                    className="post-editor-trash-btn"
+                    onClick={handleDeleteActiveMedia}
+                    title="Delete"
+                    aria-label="Delete selected media"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              ) : null}
+
+              <div className="post-editor-thumbs">
+                {mediaItems.map((item, idx) => (
+                  <button
+                    key={`${item.type}-${idx}`}
+                    type="button"
+                    className={`post-editor-thumb ${
+                      idx === activeMediaIndex ? "is-active" : ""
+                    }`}
+                    onClick={() => setActiveMediaIndex(idx)}
+                  >
+                    {item.type === "image" ? (
+                      <img src={item.url} alt={`Media ${idx + 1}`} />
+                    ) : (
+                      <video src={item.url} />
+                    )}
+                  </button>
+                ))}
+
+                {activeMedia?.type !== "video" && (
+                  <button
+                    type="button"
+                    className="post-editor-add-circle"
+                    onClick={() => addMorePhotoInputRef.current?.click()}
+                    title="Add more photos"
+                    aria-label="Add more photos"
+                  >
+                    <Plus size={22} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="post-flow-footer">
+              <button
+                type="button"
+                className="post-flow-secondary-btn"
+                onClick={() => setModalStep(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="post-flow-primary-btn"
+                onClick={() => setModalStep("share")}
+              >
+                <span>Next</span>
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Share Your Thoughts Modal */}
+      {modalStep === "share" && (
+        <div
+          className="post-flow-backdrop"
+          onClick={() => setModalStep(null)}
+        >
+          <div
+            className="post-flow-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share your thoughts"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="post-flow-header">
+              <h3>Create a post</h3>
+              <button
+                type="button"
+                className="post-flow-close"
+                onClick={() => setModalStep(null)}
+                aria-label="Close post composer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="post-share-body">
+              <div className="post-share-user">
+                {currentUser?.profileImage ? (
+                  <img
+                    src={currentUser.profileImage}
+                    alt={currentUser?.name || "User"}
+                    className="post-share-avatar"
+                  />
+                ) : (
+                  <div className="post-share-avatar post-share-avatar-fallback">
+                    {getInitials(currentUser?.name || "User")}
+                  </div>
+                )}
+                <div className="post-share-user-meta">
+                  <strong>{currentUser?.name || "HireHub Member"}</strong>
+                  <span className="post-share-audience">
+                    <Globe size={12} />
+                    <span>Post to Anyone</span>
+                  </span>
+                </div>
+              </div>
+
+              <textarea
+                className="post-share-textarea"
+                name="title"
+                placeholder="Share your thoughts ..."
+                value={form.title}
+                onChange={handleChange}
+                autoFocus
+              />
+
+              {activeMedia ? (
+                <div className="post-share-media-box">
+                  {activeMedia.type === "image" ? (
+                    <img src={activeMedia.url} alt="Post attachment" />
+                  ) : (
+                    <video src={activeMedia.url} controls />
+                  )}
+                  <div className="post-share-media-overlay-actions">
+                    <button
+                      type="button"
+                      className="post-share-media-icon-btn"
+                      onClick={() => setModalStep("editor")}
+                      title="Edit media"
+                      aria-label="Edit media"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="post-share-media-icon-btn"
+                      onClick={handleDeleteActiveMedia}
+                      title="Remove media"
+                      aria-label="Remove media"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  {mediaItems.length > 1 ? (
+                    <>
+                      <button
+                        type="button"
+                        className="post-carousel-btn post-carousel-btn--prev"
+                        onClick={() =>
+                          setActiveMediaIndex((prev) =>
+                            prev <= 0 ? mediaItems.length - 1 : prev - 1
+                          )
+                        }
+                        aria-label="Previous image"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="post-carousel-btn post-carousel-btn--next"
+                        onClick={() =>
+                          setActiveMediaIndex((prev) =>
+                            prev >= mediaItems.length - 1 ? 0 : prev + 1
+                          )
+                        }
+                        aria-label="Next image"
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                      <span className="post-carousel-counter">
+                        {activeMediaIndex + 1} / {mediaItems.length}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className="post-share-tools">
+                <button
+                  type="button"
+                  className="post-emoji-trigger"
+                  onClick={() => setShowEmojiPicker((prev) => !prev)}
+                  title="Add emoji"
+                  aria-label="Add emoji"
+                >
+                  <Smile size={19} />
+                </button>
+
+                {showEmojiPicker && (
+                  <div className="post-emoji-popover">
+                    {QUICK_EMOJIS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="post-emoji-item"
+                        onClick={() => handleInsertEmoji(emoji)}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="post-flow-footer">
+              <button
+                type="button"
+                className="post-flow-secondary-btn"
+                onClick={() => setModalStep("editor")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="post-flow-primary-btn"
+                onClick={handleModalPost}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Posting..." : editJob ? "Update Post" : "Post"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 

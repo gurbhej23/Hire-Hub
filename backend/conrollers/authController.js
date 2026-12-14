@@ -37,6 +37,12 @@ export const registerUser = async (req, res) => {
 
     return res.status(201).json(buildAuthResponse(user));
   } catch (error) {
+    if (error?.code === 11000) {
+      const field = Object.keys(error.keyPattern || {})[0] || "account";
+      return res.status(409).json({
+        message: `An account with this ${field} already exists`,
+      });
+    }
     return res.status(500).json({ message: error.message || "Registration failed" });
   }
 };

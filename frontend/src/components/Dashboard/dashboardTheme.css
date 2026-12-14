@@ -1,0 +1,888 @@
+/* ==========================================================================
+   HireHub Home Feed — Figtree, #eef2ef canvas, #14513d green, #dde5e0 cards
+   ========================================================================== */
+
+.dashboard-page.dashboard-home {
+  position: relative;
+  min-height: 100vh;
+  font-family: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  background: #eef2ef;
+  color: #14231d;
+}
+
+.dashboard-home button:focus-visible,
+.dashboard-home input:focus-visible,
+.dashboard-home textarea:focus-visible,
+.dashboard-home a:focus-visible {
+  outline: 2px solid #14513d;
+  outline-offset: 2px;
+}
+
+/* 3-Column Layout: Profile (Left), Posts (Centre max 580px), Suggested (Right) */
+.dashboard-home .dashboard-main {
+  max-width: 1200px;
+  margin: 24px auto 0;
+  padding: 0 24px 48px;
+}
+
+.dashboard-home .dashboard-container {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 580px) 280px;
+  justify-content: center;
+  align-items: start;
+  gap: 20px;
+}
+
+.dashboard-home .dashboard-center-column {
+  width: 100%;
+  max-width: 580px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ==========================================================================
+   Left Profile Card — 14px radius, 20px padding, 1px #dde5e0, no shadow
+   ========================================================================== */
+.dashboard-home .nav-profile-card {
+  position: sticky;
+  top: 96px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dde5e0;
+  box-shadow: none;
+}
+
+.dashboard-home .dashboard-profile-cover {
+  display: block;
+  height: 102px;
+  background-color: #14513d;
+  background-image: linear-gradient(135deg, #0f2e23 0%, #14513d 100%);
+  background-size: cover;
+  background-position: center;
+}
+
+.dashboard-home .dashboard-profile-copy {
+  padding: 0 20px 20px;
+  margin-top: -38px;
+}
+
+.dashboard-home .dashboard-profile-about {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dashboard-home .profile-count-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-home .navbar-profile-card {
+  display: flex;
+  justify-content: center;
+}
+
+.dashboard-home .navbar-profile-button {
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.dashboard-home .navbar-profile-avatar {
+  width: 80px !important;
+  height: 80px !important;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #ffffff;
+  box-shadow: none;
+}
+
+.dashboard-home .dash-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dashboard-home .profile-count-card {
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: #eef2ef;
+  border: 1px solid #dde5e0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.dashboard-home .profile-count-card:hover {
+  background: #e2eae5;
+  border-color: #14513d;
+}
+
+.dashboard-home .profile-count-number {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #14231d;
+}
+
+.dashboard-home .profile-count-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #53645c;
+  white-space: nowrap;
+}
+
+.dashboard-home .dashboard-profile-about h1 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #14231d;
+  text-align: center;
+}
+
+.dashboard-home .navbar-profile-description {
+  margin: 0 auto 12px;
+  display: table;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #eef2ef;
+  border: 1px solid #dde5e0;
+  color: #14513d;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.dashboard-home .dashboard-profile-about-label {
+  display: block;
+  padding-top: 12px;
+  margin-bottom: 6px;
+  border-top: 1px solid #dde5e0;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #53645c;
+}
+
+.dashboard-home .profile-about {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #53645c;
+}
+
+.dashboard-home .dashboard-view-profile-btn {
+  margin-top: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #14513d;
+  background: transparent;
+  color: #14513d;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dashboard-home .dashboard-view-profile-btn:hover {
+  background: #14513d;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Center Post Composer — 14px radius, 20px padding, 1px #dde5e0, no shadow
+   ========================================================================== */
+.dashboard-home .dashboard-center-column>.container {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dde5e0;
+  box-shadow: none;
+}
+
+.dashboard-home .dashboard-center-column>.container:hover {
+  box-shadow: none;
+}
+
+.dashboard-home .dashboard-center-column>.container form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dashboard-home .add-post-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-home .add-post-avatar-button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  border-radius: 50%;
+}
+
+.dashboard-home .add-post-input {
+  flex: 1;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #dde5e0;
+  background: #eef2ef;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  color: #14231d;
+  outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.dashboard-home .add-post-input::placeholder {
+  color: #53645c;
+}
+
+.dashboard-home .add-post-input:focus {
+  border-color: #14513d;
+  background: #ffffff;
+}
+
+.dashboard-home .add-post-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #dde5e0;
+}
+
+.dashboard-home .add-post-media-triggers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-home .add-post-media-pill {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #dde5e0;
+  background: #eef2ef;
+  color: #14231d;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.dashboard-home .add-post-media-pill:hover {
+  background: #e2eae5;
+  border-color: #14513d;
+  transform: none;
+}
+
+.dashboard-home .add-post-media-pill svg {
+  color: #14513d;
+}
+
+.dashboard-home .add-post-actions-bar button[type="submit"] {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: none;
+  background: #14513d;
+  color: #ffffff;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.dashboard-home .add-post-actions-bar button[type="submit"]:hover {
+  background: #0f2e23;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   Feed Post Cards — 14px radius, 20px padding, 1px #dde5e0, no shadow
+   ========================================================================== */
+.dashboard-home .dashboard-new-posts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-home .dashboard-post-card,
+.dashboard-home .job-card,
+.profile-page .job-card {
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dde5e0;
+  box-shadow: none;
+  list-style: none;
+  font-family: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+}
+
+.dashboard-home .job-card::marker,
+.profile-page .job-card::marker {
+  content: "";
+}
+
+.dashboard-home .dashboard-post-card:hover,
+.dashboard-home .job-card:hover,
+.profile-page .job-card:hover {
+  border-color: #c5d1ca;
+  box-shadow: none;
+  transform: none;
+}
+
+.dashboard-home .job-card-header,
+.profile-page .job-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 0;
+}
+
+.dashboard-home .job-card-profile,
+.profile-page .job-card-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  text-align: left;
+}
+
+.dashboard-home .job-card-profile:hover,
+.profile-page .job-card-profile:hover {
+  transform: none;
+}
+
+.dashboard-home .job-card-avatar,
+.profile-page .job-card-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.dashboard-home .job-title,
+.profile-page .job-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #14231d;
+  line-height: 1.3;
+}
+
+.dashboard-home .job-card-role,
+.dashboard-home .job-card-meta,
+.profile-page .job-card-role,
+.profile-page .job-card-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #53645c;
+  line-height: 1.35;
+}
+
+.dashboard-home .job-tool-btn,
+.profile-page .job-tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #53645c;
+  background: transparent;
+}
+
+.dashboard-home .job-tool-btn:hover,
+.profile-page .job-tool-btn:hover {
+  background: #eef2ef;
+  color: #14231d;
+}
+
+.dashboard-home .job-description-preview,
+.profile-page .job-description-preview {
+  color: #14231d;
+  font-size: 15px;
+  line-height: 1.55;
+  margin-top: 12px;
+}
+
+/* 360px Image Frame (#f1f1ef, object-fit: contain) + White Carousel Controls */
+.post-media-carousel {
+  position: relative;
+  margin-top: 14px;
+  height: 360px;
+  overflow: hidden;
+  background: #f1f1ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.post-media-carousel .post-media-preview {
+  width: 100%;
+  height: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+  margin: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.post-carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid #dde5e0;
+  background: #ffffff;
+  color: #14231d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.post-carousel-btn:hover {
+  background: #eef2ef;
+  border-color: #14513d;
+}
+
+.post-carousel-btn--prev {
+  left: 12px;
+}
+
+.post-carousel-btn--next {
+  right: 12px;
+}
+
+.post-carousel-counter {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dde5e0;
+  color: #14231d;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-carousel-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dde5e0;
+}
+
+.post-carousel-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #c5d1ca;
+  cursor: pointer;
+}
+
+.post-carousel-dot.is-active {
+  background: #14513d;
+}
+
+/* 3 Equal-Column Post Action Buttons (min 44px high) */
+.dashboard-home .linkedin-actions,
+.profile-page .linkedin-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dde5e0;
+}
+
+.dashboard-home .linkedin-action-btn,
+.profile-page .linkedin-action-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #53645c;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dashboard-home .linkedin-action-btn:hover,
+.profile-page .linkedin-action-btn:hover {
+  background: #eef2ef;
+  color: #14513d;
+}
+
+.dashboard-home .linkedin-action-btn.is-liked,
+.profile-page .linkedin-action-btn.is-liked,
+.dashboard-home .linkedin-action-btn.is-reposted,
+.profile-page .linkedin-action-btn.is-reposted {
+  background: #e6f0ea;
+  color: #14513d;
+  border-color: transparent;
+}
+
+.dashboard-home .linkedin-action-btn:focus-visible,
+.profile-page .linkedin-action-btn:focus-visible {
+  outline: 2px solid #14513d;
+  outline-offset: 2px;
+}
+
+/* Comments Section */
+.dashboard-home .post-comments,
+.profile-page .post-comments {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #dde5e0;
+}
+
+.dashboard-home .post-comment-form,
+.profile-page .post-comment-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-home .post-comment-form input,
+.profile-page .post-comment-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #dde5e0;
+  background: #eef2ef;
+  color: #14231d;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+}
+
+.dashboard-home .post-comment-form input:focus,
+.profile-page .post-comment-form input:focus {
+  background: #ffffff;
+  border-color: #14513d;
+}
+
+.dashboard-home .post-comment-submit,
+.profile-page .post-comment-submit {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: none;
+  background: #14513d;
+  color: #ffffff;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-home .post-comment-submit:hover,
+.profile-page .post-comment-submit:hover {
+  background: #0f2e23;
+}
+
+.dashboard-home .post-comment-empty,
+.profile-page .post-comment-empty {
+  padding: 16px 8px 4px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #53645c;
+}
+
+.dashboard-home .dashboard-empty {
+  padding: 36px 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dde5e0;
+  color: #53645c;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Right Suggested People Card — 14px radius, 20px padding, 1px #dde5e0
+   ========================================================================== */
+.dashboard-home .dashboard-right-column {
+  position: sticky;
+  top: 96px;
+}
+
+.dashboard-home .dashboard-suggestions-card {
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #dde5e0;
+  box-shadow: none;
+}
+
+.dashboard-home .dashboard-section-header h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #14231d;
+}
+
+.dashboard-home .dashboard-section-header p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #53645c;
+}
+
+.dashboard-home .suggested-user-item {
+  padding: 10px 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background-color 0.16s ease;
+}
+
+.dashboard-home .suggested-user-item:hover {
+  background: #eef2ef;
+}
+
+.dashboard-home .suggested-user-profile {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-home .suggested-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #14231d;
+}
+
+.dashboard-home .suggested-user-meta {
+  font-size: 12.5px;
+  color: #53645c;
+}
+
+.dashboard-home .suggested-follow-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #14513d;
+  background: #14513d;
+  color: #ffffff;
+  font-family: "Figtree", sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dashboard-home .suggested-follow-btn:hover {
+  background: #0f2e23;
+  border-color: #0f2e23;
+  transform: none;
+}
+
+.dashboard-home .suggested-follow-btn.is-following {
+  background: transparent;
+  color: #14513d;
+  border: 1px solid #14513d;
+}
+
+.dashboard-home .suggested-follow-btn.is-following:hover {
+  background: #eef2ef;
+  color: #0f2e23;
+}
+
+/* Responsive Stacking */
+@media (max-width: 1080px) {
+  .dashboard-home .dashboard-container {
+    grid-template-columns: 1fr;
+    max-width: 580px;
+    margin: 0 auto;
+  }
+
+  .dashboard-home .nav-profile-card,
+  .dashboard-home .dashboard-right-column {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-page.dashboard-home {
+    overflow-x: clip;
+  }
+
+  .dashboard-home .dashboard-main {
+    margin: 12px auto 0;
+    padding: 0 12px calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-home .dashboard-container {
+    gap: 12px;
+  }
+
+  .dashboard-home .dashboard-center-column {
+    gap: 12px;
+  }
+
+  .dashboard-home .dashboard-new-posts-card {
+    gap: 12px;
+  }
+
+  .dashboard-home .nav-profile-card,
+  .dashboard-home .dashboard-center-column>.container,
+  .dashboard-home .dashboard-post-card,
+  .dashboard-home .job-card,
+  .dashboard-home .dashboard-suggestions-card {
+    border-radius: 14px;
+  }
+
+  .dashboard-home .dashboard-center-column>.container,
+  .dashboard-home .dashboard-post-card,
+  .dashboard-home .job-card,
+  .dashboard-home .dashboard-suggestions-card {
+    padding: 16px;
+  }
+
+  .dashboard-home .add-post-actions-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dashboard-home .add-post-media-triggers {
+    flex: 1;
+    gap: 8px;
+  }
+
+  .dashboard-home .add-post-media-pill {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+
+  .dashboard-home .add-post-actions-bar button[type="submit"] {
+    padding: 0 18px;
+  }
+
+  .post-media-carousel {
+    height: 260px;
+  }
+
+  .post-media-carousel .post-media-preview {
+    max-height: 260px;
+  }
+
+  .dashboard-home .linkedin-actions,
+  .profile-page .linkedin-actions {
+    gap: 4px;
+  }
+
+  .dashboard-home .linkedin-action-btn,
+  .profile-page .linkedin-action-btn {
+    padding: 0 6px;
+    font-size: 13px;
+    gap: 5px;
+  }
+
+  .dashboard-home .suggested-user-item {
+    padding: 8px 4px;
+    gap: 8px;
+  }
+
+  .dashboard-home .suggested-follow-btn {
+    padding: 0 12px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+}

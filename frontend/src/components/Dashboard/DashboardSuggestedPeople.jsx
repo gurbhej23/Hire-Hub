@@ -37,7 +37,9 @@ const DashboardSuggestedPeople = ({
           <div className="suggested-user-actions">
             <button
               type="button"
-              className="suggested-follow-btn"
+              className={`suggested-follow-btn ${
+                following.includes(person._id) ? "is-following" : ""
+              }`}
               onClick={() => onToggleFollow(person._id)}
             >
               {following.includes(person._id) ? "Following" : "Follow"}

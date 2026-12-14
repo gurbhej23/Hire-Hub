@@ -1,8 +1,10 @@
 import { X } from "lucide-react";
+import CircleLoader from "../Loader/CircleLoader";
 
 const ProfileConnectionsModal = ({
   connectionsTitle,
   connections,
+  isLoading = false,
   renderAvatar,
   onClose,
   onOpenProfile,
@@ -20,7 +22,9 @@ const ProfileConnectionsModal = ({
         </button>
       </div>
       <div className="profile-modal-list">
-        {connections.length ? (
+        {isLoading ? (
+          <CircleLoader size="sm" label={`Loading ${connectionsTitle.toLowerCase()}...`} />
+        ) : connections.length ? (
           connections.map((person) => (
             <button
               type="button"

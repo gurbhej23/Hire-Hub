@@ -1,5 +1,21 @@
 import Notification from "../models/Notification.js";
 
+let emitNotificationToUser = null;
+
+export const setNotificationEmitter = (emitter) => {
+  emitNotificationToUser = typeof emitter === "function" ? emitter : null;
+};
+
+const emitCreatedNotification = async (notificationDoc) => {
+  if (!notificationDoc || !emitNotificationToUser) return;
+  try {
+    const populated = await notificationDoc.populate("actor", "name profileImage");
+    emitNotificationToUser(notificationDoc.recipient.toString(), populated);
+  } catch {
+    emitNotificationToUser(notificationDoc.recipient.toString(), notificationDoc);
+  }
+};
+
 export const createNotification = async ({
   recipient,
   actor,
@@ -11,7 +27,7 @@ export const createNotification = async ({
   if (!recipient || !actor) return null;
   if (recipient.toString() === actor.toString()) return null;
 
-  return Notification.create({
+  const created = await Notification.create({
     recipient,
     actor,
     type,
@@ -19,6 +35,9 @@ export const createNotification = async ({
     link,
     entityId,
   });
+
+  await emitCreatedNotification(created);
+  return created;
 };
 
 export const upsertNotification = async ({
@@ -32,7 +51,7 @@ export const upsertNotification = async ({
   if (!recipient || !actor) return null;
   if (recipient.toString() === actor.toString()) return null;
 
-  return Notification.findOneAndUpdate(
+  const updated = await Notification.findOneAndUpdate(
     {
       recipient,
       actor,
@@ -50,6 +69,9 @@ export const upsertNotification = async ({
       setDefaultsOnInsert: true,
     }
   );
+
+  await emitCreatedNotification(updated);
+  return updated;
 };
 
 export const deleteNotification = async ({

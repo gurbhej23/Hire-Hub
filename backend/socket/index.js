@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import { parseSocketUserId } from "../utils/parseSocketUserId.js";
 import { registerPresenceHandlers } from "./presence.js";
 import { registerMessageSocketHandlers } from "../conrollers/messageController.js";
+import { setNotificationEmitter } from "../utils/notificationHelpers.js";
 
 export const initSockets = (server) => {
   const io = new Server(server,
@@ -15,6 +16,9 @@ export const initSockets = (server) => {
   const emitToUser = (userId, event, payload) => {
     (onlineUsers.get(userId) || []).forEach((sid) => io.to(sid).emit(event, payload));
   };
+  setNotificationEmitter((userId, notification) =>
+    emitToUser(userId, "notification:new", notification)
+  );
   const isUserOnline = (userId) => (onlineUsers.get(userId) || []).length > 0;
 
   io.use((socket, next) => {

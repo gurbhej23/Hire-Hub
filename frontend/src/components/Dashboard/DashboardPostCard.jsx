@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import API from "../../services/api";
 
 const ActionIcon = ({ children }) => (
@@ -15,22 +15,22 @@ const DashboardPostCard = ({
   now,
   renderAvatar,
   getRelativePostTime,
-  onOpenProfile = () => {},
-  onEdit = () => {},
-  onDelete = () => {},
-  onLike = () => {},
-  onComment = () => {},
-  onCommentEdit = () => {},
-  onCommentDelete = () => {},
-  onCommentLike = () => {},
-  onCommentReply = () => {},
-  onReplyLike = () => {},
-  onReplyEdit = () => {},
-  onReplyDelete = () => {},
-  onRepost = () => {},
-  onMessageUser = () => {},
-  onToggleFollow = () => {},
-  onOpenPost = () => {},
+  onOpenProfile = () => { },
+  onEdit = () => { },
+  onDelete = () => { },
+  onLike = () => { },
+  onComment = () => { },
+  onCommentEdit = () => { },
+  onCommentDelete = () => { },
+  onCommentLike = () => { },
+  onCommentReply = () => { },
+  onReplyLike = () => { },
+  onReplyEdit = () => { },
+  onReplyDelete = () => { },
+  onRepost = () => { },
+  onMessageUser = () => { },
+  onToggleFollow = () => { },
+  onOpenPost = () => { },
   followingIds = [],
   showOwnerActions = true,
   forceOpenComments = false,
@@ -49,6 +49,7 @@ const DashboardPostCard = ({
   const [editingReplyId, setEditingReplyId] = useState("");
   const [editingReplyText, setEditingReplyText] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
+  const [mediaIndex, setMediaIndex] = useState(0);
   const [activeMenu, setActiveMenu] = useState(null);
   const [likeViewer, setLikeViewer] = useState({
     isOpen: false,
@@ -342,8 +343,8 @@ const DashboardPostCard = ({
                     {activeMenu === job._id ? (
                       <div className="dropdown">
                         {showOwnerActions &&
-                        !isRepostCard &&
-                        isOwnDisplayedPost ? (
+                          !isRepostCard &&
+                          isOwnDisplayedPost ? (
                           <button
                             type="button"
                             className="dropdown-action"
@@ -399,55 +400,101 @@ const DashboardPostCard = ({
             </div>
             <div className="job-description-preview">{displayJob.title}</div>
           </div>
-          {displayJob.mediaUrl ? (
-            displayJob.mediaType === "video" ? (
-              <video
-                className="post-media-preview"
-                src={displayJob.mediaUrl}
-                controls
-              />
-            ) : (
-              <img
-                className="post-media-preview"
-                src={displayJob.mediaUrl}
-                onClick={() => setSelectedImage(displayJob.mediaUrl)}
-                alt="Post media"
-              />
-            )
-          ) : null}
-          {likeCount > 0 || commentCount > 0 || repostCount > 0 ? (
-            <div className="post-engagement-bar">
-              <div className="post-reaction-summary">
-                {likeCount > 0 ? (
+          {(() => {
+            const galleryItems =
+              Array.isArray(displayJob.mediaGallery) &&
+              displayJob.mediaGallery.length > 0
+                ? displayJob.mediaGallery
+                : displayJob.mediaUrl
+                  ? [
+                      {
+                        url: displayJob.mediaUrl,
+                        type: displayJob.mediaType || "image",
+                      },
+                    ]
+                  : [];
+
+            if (!galleryItems.length) return null;
+
+            const safeIndex = Math.min(
+              mediaIndex,
+              Math.max(galleryItems.length - 1, 0),
+            );
+            const currentMedia = galleryItems[safeIndex];
+
+            return (
+              <div className="post-media-carousel">
+                {currentMedia.type === "video" ? (
+                  <video
+                    className="post-media-preview"
+                    src={currentMedia.url}
+                    controls
+                  />
+                ) : (
+                  <img
+                    className="post-media-preview"
+                    src={currentMedia.url}
+                    onClick={() => setSelectedImage(currentMedia.url)}
+                    alt={`Post media ${safeIndex + 1}`}
+                  />
+                )}
+
+                {galleryItems.length > 1 ? (
                   <>
-                    <span className="reaction-dot reaction-like">👍</span>
                     <button
                       type="button"
-                      className="reaction-total reaction-total-btn"
-                      onClick={() =>
-                        openLikesViewer(
-                          "People who liked this post",
-                          actionJob.likes,
-                        )
-                      }
+                      className="post-carousel-btn post-carousel-btn--prev"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMediaIndex((prev) =>
+                          prev <= 0 ? galleryItems.length - 1 : prev - 1,
+                        );
+                      }}
+                      aria-label="Previous image"
                     >
-                      {likeCount}
-                      {likeCount === 1 ? " Like" : " Likes"}
+                      <ChevronLeft size={18} />
                     </button>
+                    <button
+                      type="button"
+                      className="post-carousel-btn post-carousel-btn--next"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMediaIndex((prev) =>
+                          prev >= galleryItems.length - 1 ? 0 : prev + 1,
+                        );
+                      }}
+                      aria-label="Next image"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                    <span className="post-carousel-counter">
+                      {safeIndex + 1} / {galleryItems.length}
+                    </span>
+                    <div className="post-carousel-dots">
+                      {galleryItems.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          className={`post-carousel-dot ${
+                            idx === safeIndex ? "is-active" : ""
+                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMediaIndex(idx);
+                          }}
+                          aria-label={`View media ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
                   </>
                 ) : null}
               </div>
-              <div className="post-meta-summary">
-                {commentCount > 0 ? <span>{commentCount} comments</span> : null}
-                {commentCount > 0 && repostCount > 0 ? <span>•</span> : null}
-                {repostCount > 0 ? <span>{repostCount} reposts</span> : null}
-              </div>
-            </div>
-          ) : null}
+            );
+          })()}
           <div className="linkedin-actions">
             <button
               type="button"
-              className="linkedin-action-btn"
+              className={`linkedin-action-btn ${isLiked ? "is-liked" : ""}`}
               onClick={() => onLike(actionJob._id)}
             >
               <ActionIcon>
@@ -458,7 +505,10 @@ const DashboardPostCard = ({
                   />
                 </svg>
               </ActionIcon>
-              <span>{isLiked ? `Liked` : `Like`}</span>
+              <span>
+                {isLiked ? "Liked" : "Like"}
+                {likeCount > 0 ? ` · ${likeCount}` : ""}
+              </span>
             </button>
             <button
               type="button"
@@ -470,11 +520,13 @@ const DashboardPostCard = ({
                   <path d="M4 5h16v10H8l-4 4V5Z" />
                 </svg>
               </ActionIcon>
-              <span>{`Comment`}</span>
+              <span>
+                Comment{commentCount > 0 ? ` · ${commentCount}` : ""}
+              </span>
             </button>
             <button
               type="button"
-              className="linkedin-action-btn"
+              className={`linkedin-action-btn ${isReposted ? "is-reposted" : ""}`}
               onClick={() => onRepost(job)}
             >
               <ActionIcon>
@@ -482,7 +534,7 @@ const DashboardPostCard = ({
                   <path d="M7 7V3L2 8l5 5V9a6 6 0 0 1 6 6v3h2v-3A8 8 0 0 0 7 7Zm10 4v4a6 6 0 0 1-6 6H9v2h2a8 8 0 0 0 8-8v-4h3l-5-5-5 5h3Z" />
                 </svg>
               </ActionIcon>
-              <span>{isReposted ? `Reposted` : `Repost`}</span>
+              <span>{isReposted ? "Reposted" : "Repost"}</span>
             </button>
           </div>
           {isReposted && viewRepostId && !isRepostCard ? (
@@ -631,7 +683,7 @@ const DashboardPostCard = ({
                                       </button>
                                     ) : null}
                                     {isCommentOwner ||
-                                    actionJob.postedBy?._id?.toString() ===
+                                      actionJob.postedBy?._id?.toString() ===
                                       currentUserId ? (
                                       <button
                                         type="button"
@@ -820,7 +872,7 @@ const DashboardPostCard = ({
                                                 ...
                                               </button>
                                               {activeReplyMenuId ===
-                                              replyMenuId ? (
+                                                replyMenuId ? (
                                                 <div className="post-comment-menu">
                                                   {isReplyOwner ? (
                                                     <button
@@ -841,9 +893,9 @@ const DashboardPostCard = ({
                                                     </button>
                                                   ) : null}
                                                   {isReplyOwner ||
-                                                  commentOwnerId ===
+                                                    commentOwnerId ===
                                                     currentUserId ||
-                                                  actionJob.postedBy?._id?.toString() ===
+                                                    actionJob.postedBy?._id?.toString() ===
                                                     currentUserId ? (
                                                     <button
                                                       type="button"
@@ -1008,7 +1060,9 @@ const DashboardPostCard = ({
                   })}
                 </div>
               ) : (
-                <div className="post-comment-empty">No comments yet</div>
+                <div className="post-comment-empty">
+                  No comments yet. Start the conversation.
+                </div>
               )}
             </div>
           ) : null}

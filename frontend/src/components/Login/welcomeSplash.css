@@ -1,0 +1,205 @@
+.welcome-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Ubuntu, Oxygen, Cantarell, "Helvetica Neue", Arial, sans-serif;
+  background-color: #0b1410;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 20% 20%, rgba(52, 211, 153, 0.2), transparent 42%),
+    radial-gradient(circle at 80% 80%, rgba(245, 196, 118, 0.16), transparent 40%),
+    linear-gradient(145deg, #0b1410 0%, #142620 52%, #0f1c18 100%);
+  background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%, 100% 100%;
+  animation: hirehub-splash-fade-out 0.7s ease 3.8s forwards;
+}
+
+.welcome-splash-overlay::before,
+.welcome-splash-overlay::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.welcome-splash-overlay::before {
+  width: 360px;
+  height: 360px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.3), transparent 70%);
+  animation: splash-orb-float 6s ease-in-out infinite alternate;
+}
+
+.welcome-splash-overlay::after {
+  width: 380px;
+  height: 380px;
+  bottom: -90px;
+  right: -70px;
+  background: radial-gradient(circle, rgba(245, 196, 118, 0.24), transparent 70%);
+  animation: splash-orb-float 7s ease-in-out infinite alternate-reverse;
+}
+
+.welcome-splash-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 36px 44px;
+  border-radius: 28px;
+  background: rgba(16, 29, 24, 0.52);
+  border: 1px solid rgba(167, 243, 208, 0.2);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: splash-card-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome-splash-emblem {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.24), rgba(47, 93, 80, 0.45));
+  border: 1px solid rgba(110, 231, 183, 0.35);
+  color: #a7f3d0;
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.24);
+  margin-bottom: 4px;
+  animation: splash-emblem-pulse 2.2s ease-in-out infinite;
+}
+
+.welcome-splash-eyebrow {
+  margin: 0;
+  color: #a7f3d0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: splash-text-up 0.6s ease 0.15s forwards;
+}
+
+.welcome-splash-title {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 40px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #ffffff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+  animation:
+    splash-text-up 0.65s ease 0.28s forwards,
+    splash-shimmer 3s linear 0.6s infinite;
+}
+
+.welcome-splash-loader {
+  margin-top: 10px;
+  width: 180px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  opacity: 0;
+  animation: splash-text-up 0.5s ease 0.4s forwards;
+}
+
+.welcome-splash-loader-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #a7f3d0);
+  transform-origin: left;
+  animation: splash-progress 4.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+  transform: scaleX(0);
+}
+
+@keyframes splash-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splash-text-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-emblem-pulse {
+
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 12px 30px rgba(16, 185, 129, 0.24);
+  }
+
+  50% {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 18px 38px rgba(52, 211, 153, 0.36);
+  }
+}
+
+@keyframes splash-shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+@keyframes splash-orb-float {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(30px, 24px) scale(1.1);
+  }
+}
+
+@keyframes splash-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hirehub-splash-fade-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

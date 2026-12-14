@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check,
+  Crop,
+  Move,
+  RotateCcw,
+  RotateCw,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import "./imageCropModal.css";
 
-const IMAGE_QUALITY = 0.85;
-const PREVIEW_WIDTH = 520;
+const IMAGE_QUALITY = 0.88;
 
 const loadImage = (src) =>
   new Promise((resolve, reject) => {
@@ -12,72 +20,19 @@ const loadImage = (src) =>
     image.src = src;
   });
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-
-const buildCropMetrics = ({
-  imageWidth,
-  imageHeight,
-  frameWidth,
-  frameHeight,
-  zoom,
-  offsetX,
-  offsetY,
-}) => {
-  const baseScale = Math.max(frameWidth / imageWidth, frameHeight / imageHeight);
-  const displayScale = baseScale * zoom;
-  const displayedWidth = imageWidth * displayScale;
-  const displayedHeight = imageHeight * displayScale;
-  const maxTranslateX = Math.max((displayedWidth - frameWidth) / 2, 0);
-  const maxTranslateY = Math.max((displayedHeight - frameHeight) / 2, 0);
-  const translateX = offsetX * maxTranslateX;
-  const translateY = offsetY * maxTranslateY;
-
-  const sourceWidth = frameWidth / displayScale;
-  const sourceHeight = frameHeight / displayScale;
-  const sourceX = clamp(
-    (imageWidth - sourceWidth) / 2 - translateX / displayScale,
-    0,
-    imageWidth - sourceWidth
-  );
-  const sourceY = clamp(
-    (imageHeight - sourceHeight) / 2 - translateY / displayScale,
-    0,
-    imageHeight - sourceHeight
-  );
-
-  return {
-    displayedWidth,
-    displayedHeight,
-    translateX,
-    translateY,
-    sourceX,
-    sourceY,
-    sourceWidth,
-    sourceHeight,
-  };
-};
-
 const getCroppedImageDataUrl = async ({
   src,
-  aspectRatio,
-  zoom,
-  offsetX,
-  offsetY,
+  frameWidth,
+  frameHeight,
+  displayedWidth,
+  displayedHeight,
+  dragX,
+  dragY,
+  rotation,
   outputWidth,
   outputHeight,
 }) => {
   const image = await loadImage(src);
-  const frameWidth = PREVIEW_WIDTH;
-  const frameHeight = Math.round(frameWidth / aspectRatio);
-  const metrics = buildCropMetrics({
-    imageWidth: image.width,
-    imageHeight: image.height,
-    frameWidth,
-    frameHeight,
-    zoom,
-    offsetX,
-    offsetY,
-  });
 
   const canvas = document.createElement("canvas");
   canvas.width = outputWidth;
@@ -88,17 +43,26 @@ const getCroppedImageDataUrl = async ({
     throw new Error("Unable to process image.");
   }
 
+  const scaleX = outputWidth / frameWidth;
+  const scaleY = outputHeight / frameHeight;
+
+  context.fillStyle = "#0b1410";
+  context.fillRect(0, 0, outputWidth, outputHeight);
+
+  context.save();
+  context.translate(
+    outputWidth / 2 + dragX * scaleX,
+    outputHeight / 2 + dragY * scaleY
+  );
+  context.rotate((rotation * Math.PI) / 180);
   context.drawImage(
     image,
-    metrics.sourceX,
-    metrics.sourceY,
-    metrics.sourceWidth,
-    metrics.sourceHeight,
-    0,
-    0,
-    outputWidth,
-    outputHeight
+    -(displayedWidth * scaleX) / 2,
+    -(displayedHeight * scaleY) / 2,
+    displayedWidth * scaleX,
+    displayedHeight * scaleY
   );
+  context.restore();
 
   return canvas.toDataURL("image/jpeg", IMAGE_QUALITY);
 };
@@ -116,9 +80,12 @@ const ImageCropModal = ({
   const [imageSrc, setImageSrc] = useState("");
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
-  const [offsetX, setOffsetX] = useState(0);
-  const [offsetY, setOffsetY] = useState(0);
+  const [rotation, setRotation] = useState(0);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const dragStartRef = useRef({ pointerX: 0, pointerY: 0, startX: 0, startY: 0 });
 
   useEffect(() => {
     if (!file) return undefined;
@@ -126,8 +93,8 @@ const ImageCropModal = ({
     const objectUrl = URL.createObjectURL(file);
     setImageSrc(objectUrl);
     setZoom(1);
-    setOffsetX(0);
-    setOffsetY(0);
+    setRotation(0);
+    setDragOffset({ x: 0, y: 0 });
 
     loadImage(objectUrl)
       .then((image) => {
@@ -140,37 +107,78 @@ const ImageCropModal = ({
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
-  const frameWidth = PREVIEW_WIDTH;
+  const frameWidth = aspectRatio > 1.5 ? 420 : 320;
   const frameHeight = useMemo(
     () => Math.round(frameWidth / aspectRatio),
-    [aspectRatio]
+    [aspectRatio, frameWidth]
   );
 
-  const metrics = useMemo(() => {
+  const displayDimensions = useMemo(() => {
     if (!imageSize.width || !imageSize.height) return null;
 
-    return buildCropMetrics({
-      imageWidth: imageSize.width,
-      imageHeight: imageSize.height,
-      frameWidth,
-      frameHeight,
-      zoom,
-      offsetX,
-      offsetY,
+    const baseScale = Math.max(
+      frameWidth / imageSize.width,
+      frameHeight / imageSize.height
+    );
+    const scale = baseScale * zoom;
+
+    return {
+      width: imageSize.width * scale,
+      height: imageSize.height * scale,
+    };
+  }, [frameHeight, frameWidth, imageSize.height, imageSize.width, zoom]);
+
+  const handlePointerDown = (event) => {
+    if (!displayDimensions) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+    dragStartRef.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      startX: dragOffset.x,
+      startY: dragOffset.y,
+    };
+  };
+
+  const handlePointerMove = (event) => {
+    if (!isDragging) return;
+    const dx = event.clientX - dragStartRef.current.pointerX;
+    const dy = event.clientY - dragStartRef.current.pointerY;
+
+    const maxBound = displayDimensions
+      ? Math.max(displayDimensions.width, displayDimensions.height) * 0.75
+      : 300;
+
+    setDragOffset({
+      x: Math.min(Math.max(dragStartRef.current.startX + dx, -maxBound), maxBound),
+      y: Math.min(Math.max(dragStartRef.current.startY + dy, -maxBound), maxBound),
     });
-  }, [frameHeight, frameWidth, imageSize.height, imageSize.width, offsetX, offsetY, zoom]);
+  };
+
+  const handlePointerUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleReset = () => {
+    setZoom(1);
+    setRotation(0);
+    setDragOffset({ x: 0, y: 0 });
+  };
 
   const handleConfirm = async () => {
-    if (!imageSrc) return;
+    if (!imageSrc || !displayDimensions) return;
 
     try {
       setIsSaving(true);
       const croppedImage = await getCroppedImageDataUrl({
         src: imageSrc,
-        aspectRatio,
-        zoom,
-        offsetX,
-        offsetY,
+        frameWidth,
+        frameHeight,
+        displayedWidth: displayDimensions.width,
+        displayedHeight: displayDimensions.height,
+        dragX: dragOffset.x,
+        dragY: dragOffset.y,
+        rotation,
         outputWidth,
         outputHeight,
       });
@@ -182,39 +190,82 @@ const ImageCropModal = ({
     }
   };
 
+  const isCircleCrop = aspectRatio === 1;
+
   return (
     <div className="crop-modal-backdrop" onClick={() => onCancel()}>
-      <div className="crop-modal" onClick={(event) => event.stopPropagation()}>
+      <div
+        className="crop-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="crop-modal-header">
-          <h3>{title}</h3>
-          <button type="button" className="crop-close-btn" onClick={() => onCancel()}>
-            Close
+          <div className="crop-modal-title-group">
+            <span className="crop-modal-icon">
+              <Crop size={18} />
+            </span>
+            <div>
+              <h3>{title}</h3>
+              <p>Drag image manually, then adjust zoom and rotation</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="crop-close-btn"
+            onClick={() => onCancel()}
+            aria-label="Close crop modal"
+          >
+            <X size={18} />
           </button>
         </div>
 
         <div className="crop-preview-shell">
           <div
-            className="crop-preview-frame"
-            style={{ width: `${frameWidth}px`, height: `${frameHeight}px` }}
+            className={`crop-preview-frame ${
+              isCircleCrop ? "is-circle-guide" : ""
+            } ${isDragging ? "is-dragging" : ""}`}
+            style={{
+              width: `${frameWidth}px`,
+              height: `${frameHeight}px`,
+              "--crop-aspect": `${aspectRatio}`,
+            }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
           >
-            {imageSrc && metrics ? (
+            {imageSrc && displayDimensions ? (
               <img
                 src={imageSrc}
                 alt="Crop preview"
+                draggable={false}
                 className="crop-preview-image"
                 style={{
-                  width: `${metrics.displayedWidth}px`,
-                  height: `${metrics.displayedHeight}px`,
-                  transform: `translate(calc(-50% + ${metrics.translateX}px), calc(-50% + ${metrics.translateY}px))`,
+                  width: `${displayDimensions.width}px`,
+                  height: `${displayDimensions.height}px`,
+                  transform: `translate(calc(-50% + ${dragOffset.x}px), calc(-50% + ${dragOffset.y}px)) rotate(${rotation}deg)`,
                 }}
               />
             ) : null}
           </div>
+
+          <div className="crop-drag-hint">
+            <Move size={13} />
+            <span>Drag image to reposition</span>
+          </div>
         </div>
 
         <div className="crop-controls">
-          <label>
-            Zoom
+          <label className="crop-control-row">
+            <div className="crop-control-label">
+              <span className="crop-control-name">
+                <ZoomIn size={15} />
+                <span>Zoom</span>
+              </span>
+              <span className="crop-control-value">{zoom.toFixed(2)}×</span>
+            </div>
             <input
               type="range"
               min="1"
@@ -224,42 +275,54 @@ const ImageCropModal = ({
               onChange={(event) => setZoom(Number(event.target.value))}
             />
           </label>
-          <label>
-            Left / Right
+
+          <label className="crop-control-row">
+            <div className="crop-control-label">
+              <span className="crop-control-name">
+                <RotateCw size={15} />
+                <span>Rotate</span>
+              </span>
+              <span className="crop-control-value">{rotation}°</span>
+            </div>
             <input
               type="range"
-              min="-1"
-              max="1"
-              step="0.01"
-              value={offsetX}
-              onChange={(event) => setOffsetX(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            Up / Down
-            <input
-              type="range"
-              min="-1"
-              max="1"
-              step="0.01"
-              value={offsetY}
-              onChange={(event) => setOffsetY(Number(event.target.value))}
+              min="-180"
+              max="180"
+              step="1"
+              value={rotation}
+              onChange={(event) => setRotation(Number(event.target.value))}
             />
           </label>
         </div>
 
         <div className="crop-modal-actions">
-          <button type="button" className="crop-secondary-btn" onClick={() => onCancel()}>
-            Cancel
-          </button>
           <button
             type="button"
-            className="crop-primary-btn"
-            onClick={handleConfirm}
-            disabled={isSaving}
+            className="crop-reset-btn"
+            onClick={handleReset}
           >
-            {isSaving ? "Saving..." : confirmLabel}
+            <RotateCcw size={15} />
+            <span>Reset</span>
           </button>
+
+          <div className="crop-action-right">
+            <button
+              type="button"
+              className="crop-secondary-btn"
+              onClick={() => onCancel()}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="crop-primary-btn"
+              onClick={handleConfirm}
+              disabled={isSaving}
+            >
+              <Check size={16} />
+              <span>{isSaving ? "Saving..." : confirmLabel}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -2,9 +2,11 @@ import { useState } from "react";
 import API from "../../services/api";
 import PasswordResetField from "./PasswordResetField";
 import PasswordResetShell from "./PasswordResetShell";
+import { useToast } from "../Toast/ToastContext";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
+  const { showToast } = useToast();
 
   const submitHandler = async (e) => {
     e.preventDefault();
@@ -13,9 +15,9 @@ const ForgotPassword = () => {
       if (res.data.resetUrl) {
         console.log("Reset URL:", res.data.resetUrl);
       }
-      alert(res.data.message);
+      showToast(res.data.message || "Reset link sent!", "success");
     } catch (err) {
-      alert(err.response?.data?.message || "Error sending email");
+      showToast(err.response?.data?.message || "Error sending email", "error");
     }
   };
 

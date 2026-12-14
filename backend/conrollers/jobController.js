@@ -64,19 +64,39 @@ export const getJobs = async (req, res) => {
 
 export const createJob = async (req, res) => {
   try {
-    const { title, description, company, location, mediaUrl, mediaType } = req.body;
+    const {
+      title,
+      description,
+      company,
+      location,
+      mediaUrl,
+      mediaType,
+      mediaGallery,
+    } = req.body;
 
     if (!title?.trim()) {
       return res.status(400).json({ message: "Title is required" });
     }
+
+    const sanitizedGallery = Array.isArray(mediaGallery)
+      ? mediaGallery
+          .filter((item) => item?.url)
+          .map((item) => ({
+            url: item.url,
+            type: item.type === "video" ? "video" : "image",
+          }))
+      : [];
+
+    const primaryMedia = sanitizedGallery[0];
 
     const job = await Job.create({
       title: title.trim(),
       description: description || "",
       company: company || "HireHub",
       location: location || "Online",
-      mediaUrl: mediaUrl || "",
-      mediaType: mediaType || "",
+      mediaUrl: mediaUrl || primaryMedia?.url || "",
+      mediaType: mediaType || primaryMedia?.type || "",
+      mediaGallery: sanitizedGallery,
       postedBy: req.user._id,
     });
 
@@ -99,13 +119,19 @@ export const updateJob = async (req, res) => {
       return res.status(403).json({ message: "You can update only your own post" });
     }
 
-    ["title", "description", "company", "location", "mediaUrl", "mediaType"].forEach(
-      (field) => {
-        if (typeof req.body[field] !== "undefined") {
-          job[field] = req.body[field];
-        }
+    [
+      "title",
+      "description",
+      "company",
+      "location",
+      "mediaUrl",
+      "mediaType",
+      "mediaGallery",
+    ].forEach((field) => {
+      if (typeof req.body[field] !== "undefined") {
+        job[field] = req.body[field];
       }
-    );
+    });
 
     await job.save();
     const populatedJob = await getPopulatedJob(job._id);
@@ -513,6 +539,15 @@ export const incrementShareCount = async (req, res) => {
 
     job.shares = (job.shares || 0) + 1;
     await job.save();
+
+    await createNotification({
+      recipient: job.postedBy,
+      actor: req.user._id,
+      type: "post_share",
+      message: `${req.user.name} shared your post`,
+      link: buildDashboardNotificationLink(job._id),
+      entityId: job._id.toString(),
+    });
 
     const populatedJob = await getPopulatedJob(job._id);
     return res.json(populatedJob);

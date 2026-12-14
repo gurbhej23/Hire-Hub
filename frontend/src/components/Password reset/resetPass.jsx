@@ -3,21 +3,23 @@ import API from "../../services/api";
 import { useParams, useNavigate } from "react-router-dom";
 import PasswordResetField from "./PasswordResetField";
 import PasswordResetShell from "./PasswordResetShell";
+import { useToast } from "../Toast/ToastContext";
 
 const ResetPassword = () => {
   const { token } = useParams();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
+  const { showToast } = useToast();
 
   const submitHandler = async (e) => {
     e.preventDefault();
     try {
       const res = await API.post(`/auth/resetPassword/${token}`, { password });
-      alert(res.data.message); // "Password reset successful"
+      showToast(res.data.message || "Password reset successful", "success");
       navigate("/"); // redirect to login
     } catch (err) {
       console.log(err.response?.data);
-      alert(err.response?.data?.message || "Reset failed");
+      showToast(err.response?.data?.message || "Reset failed", "error");
     }
   };
 

@@ -3,8 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Check,
   CheckCheck,
+  MessageSquareMore,
   MoreHorizontal,
+  Paperclip,
   Pencil,
+  Search,
   Send,
   Trash2,
   X,
@@ -19,7 +22,9 @@ import MessagesPanelHeader from "./MessagesPanelHeader";
 import { connectSocket, getSocket } from "../../services/socket";
 import { logoutUser } from "../../utils/session";
 import { getCurrentUserId, renderAvatar } from "../../utils/userHelpers";
+import { useToast } from "../Toast/ToastContext";
 import "./messages.css";
+import "./messagesTheme.css";
 
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
@@ -165,6 +170,7 @@ const getMessageDeliveryState = (message, selectedUser) => {
 const Messages = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const currentUserId = getCurrentUserId();
   const [following, setFollowing] = useState([]);
   const [search, setSearch] = useState("");
@@ -180,9 +186,12 @@ const Messages = () => {
   const [openMenuId, setOpenMenuId] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState("");
+  const [chatSearch, setChatSearch] = useState("");
+  const [chatFilter, setChatFilter] = useState("all");
   const typingTimeoutRef = useRef(null);
   const menuRef = useRef(null);
   const composerInputRef = useRef(null);
+  const attachInputRef = useRef(null);
   const messagesListRef = useRef(null);
 
   const syncConversationWithMessages = useCallback(
@@ -485,7 +494,7 @@ const Messages = () => {
       const socket = getSocket();
       socket?.emit("message:typing", { recipientId: userId, isTyping: false });
     } catch (error) {
-      alert(error.response?.data?.message || "Message send failed");
+      showToast(error.response?.data?.message || "Message send failed", "error");
     }
   };
 
@@ -510,7 +519,7 @@ const Messages = () => {
       const res = await API.patch(`/users/${targetUserId}/follow`, {});
       setFollowing(res.data.following || []);
     } catch (err) {
-      alert(err.response?.data?.message || "Follow failed");
+      showToast(err.response?.data?.message || "Follow failed", "error");
       console.error(err);
     }
   };
@@ -553,7 +562,7 @@ const Messages = () => {
 
       handleCancelEdit();
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to update message");
+      showToast(error.response?.data?.message || "Unable to update message", "error");
     }
   };
 
@@ -576,7 +585,7 @@ const Messages = () => {
         handleCancelEdit();
       }
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to delete message");
+      showToast(error.response?.data?.message || "Unable to delete message", "error");
     }
   };
 
@@ -585,6 +594,35 @@ const Messages = () => {
   };
 
   const showLoader = isPageLoading || isConversationLoading;
+
+  const filteredConversations = conversations.filter((conversation) => {
+    if (chatFilter === "unread" && !(conversation.unreadCount > 0)) {
+      return false;
+    }
+
+    const query = chatSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    const nameMatch = (conversation.user?.name || "")
+      .toLowerCase()
+      .includes(query);
+    const msgMatch = (conversation.lastMessage || "")
+      .toLowerCase()
+      .includes(query);
+    return nameMatch || msgMatch;
+  });
+
+  const handleAttachFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setText((prev) =>
+      prev.trim() ? `${prev} [File: ${file.name}]` : `[File: ${file.name}]`
+    );
+    composerInputRef.current?.focus();
+    showToast(`Attached ${file.name}`, "info");
+  };
 
   return (
     <div className="dashboard-page messages-page">
@@ -606,22 +644,65 @@ const Messages = () => {
         }`}
       >
         <aside className="messages-sidebar">
-          <div className="messages-sidebar-header">Messages</div>
-          {conversations.length ? (
-            conversations.map((conversation) => (
-              <MessagesConversationThread
-                key={conversation.user._id}
-                conversation={conversation}
-                userId={userId}
-                now={now}
-                navigate={navigate}
-                renderAvatar={renderAvatar}
-                formatMessageTimestamp={formatMessageTimestamp}
+          <div className="messages-sidebar-top">
+            <h1 className="messages-sidebar-header">Messages</h1>
+            <div className="messages-search-box">
+              <Search size={16} className="messages-search-icon" />
+              <input
+                type="text"
+                placeholder="Search chats"
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                aria-label="Search chats"
               />
-            ))
-          ) : (
-            <div></div>
-          )}
+            </div>
+            <div className="messages-filter-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatFilter === "all"}
+                className={`messages-filter-tab ${
+                  chatFilter === "all" ? "is-active" : ""
+                }`}
+                onClick={() => setChatFilter("all")}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatFilter === "unread"}
+                className={`messages-filter-tab ${
+                  chatFilter === "unread" ? "is-active" : ""
+                }`}
+                onClick={() => setChatFilter("unread")}
+              >
+                Unread
+              </button>
+            </div>
+          </div>
+
+          <div className="messages-thread-list">
+            {filteredConversations.length ? (
+              filteredConversations.map((conversation) => (
+                <MessagesConversationThread
+                  key={conversation.user._id}
+                  conversation={conversation}
+                  userId={userId}
+                  now={now}
+                  navigate={navigate}
+                  renderAvatar={renderAvatar}
+                  formatMessageTimestamp={formatMessageTimestamp}
+                />
+              ))
+            ) : (
+              <div className="messages-sidebar-empty">
+                {chatFilter === "unread"
+                  ? "No unread chats"
+                  : "No conversations found"}
+              </div>
+            )}
+          </div>
         </aside>
 
         <section className="messages-panel">
@@ -765,48 +846,80 @@ const Messages = () => {
                     </button>
                   </div>
                 ) : null}
-                <input
-                  ref={composerInputRef}
-                  type="text"
-                  placeholder={
-                    editingMessageId
-                      ? "Edit message"
-                      : `Message ${selectedUser.name}`
-                  }
-                  value={text}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setText(value);
-
-                    const socket = getSocket();
-                    if (!socket || !selectedUser?._id) return;
-
-                    const isTyping = Boolean(value.trim());
-                    socket.emit("message:typing", {
-                      recipientId: selectedUser._id,
-                      isTyping,
-                    });
-
-                    clearTimeout(typingTimeoutRef.current);
-
-                    if (isTyping) {
-                      typingTimeoutRef.current = setTimeout(() => {
-                        socket.emit("message:typing", {
-                          recipientId: selectedUser._id,
-                          isTyping: false,
-                        });
-                      }, 1200);
+                <div className="messages-composer-row">
+                  <button
+                    type="button"
+                    className="messages-attach-btn"
+                    onClick={() => attachInputRef.current?.click()}
+                    aria-label="Attach file"
+                    title="Attach file"
+                  >
+                    <Paperclip size={18} />
+                  </button>
+                  <input
+                    ref={attachInputRef}
+                    type="file"
+                    className="messages-attach-input"
+                    onChange={handleAttachFile}
+                  />
+                  <input
+                    ref={composerInputRef}
+                    type="text"
+                    placeholder={
+                      editingMessageId
+                        ? "Edit message"
+                        : `Message ${selectedUser.name}`
                     }
-                  }}
-                />
-                <button type="submit">
-                  <Send />
-                </button>
+                    value={text}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setText(value);
+
+                      const socket = getSocket();
+                      if (!socket || !selectedUser?._id) return;
+
+                      const isTyping = Boolean(value.trim());
+                      socket.emit("message:typing", {
+                        recipientId: selectedUser._id,
+                        isTyping,
+                      });
+
+                      clearTimeout(typingTimeoutRef.current);
+
+                      if (isTyping) {
+                        typingTimeoutRef.current = setTimeout(() => {
+                          socket.emit("message:typing", {
+                            recipientId: selectedUser._id,
+                            isTyping: false,
+                          });
+                        }, 1200);
+                      }
+                    }}
+                  />
+                  <button type="submit" className="messages-send-btn">
+                    <Send size={16} />
+                    <span>Send</span>
+                  </button>
+                </div>
               </form>
             </>
           ) : (
             <div className="messages-placeholder">
-              Select a person to start messaging.
+              <div className="messages-placeholder-icon">
+                <MessageSquareMore size={28} />
+              </div>
+              <h2>Select a conversation</h2>
+              <p>
+                Choose a chat on the left to continue messaging, or connect with
+                new people on HireHub.
+              </p>
+              <button
+                type="button"
+                className="messages-find-people-btn"
+                onClick={() => navigate("/search-users")}
+              >
+                Find people
+              </button>
             </div>
           )}
         </section>

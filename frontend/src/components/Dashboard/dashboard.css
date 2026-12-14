@@ -19,16 +19,12 @@ button {
   --shadow-strong: 0 28px 58px rgba(15, 23, 42, 0.12);
   min-height: 100vh;
   background:
-    radial-gradient(
-      circle at top left,
+    radial-gradient(circle at top left,
       rgba(47, 93, 80, 0.12),
-      transparent 28%
-    ),
-    radial-gradient(
-      circle at top right,
+      transparent 28%),
+    radial-gradient(circle at top right,
       rgba(92, 117, 103, 0.1),
-      transparent 24%
-    ),
+      transparent 24%),
     linear-gradient(180deg, #faf9f6 0%, #f1f0eb 100%);
 }
 
@@ -48,22 +44,18 @@ button {
 }
 
 .dashboard-page *::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    var(--scrollbar-thumb),
-    rgba(47, 93, 80, 0.24)
-  );
+  background: linear-gradient(180deg,
+      var(--scrollbar-thumb),
+      rgba(47, 93, 80, 0.24));
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
 
 .dashboard-page *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(
-    180deg,
-    var(--scrollbar-thumb-hover),
-    rgba(47, 93, 80, 0.34)
-  );
+  background: linear-gradient(180deg,
+      var(--scrollbar-thumb-hover),
+      rgba(47, 93, 80, 0.34));
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -107,11 +99,11 @@ button {
 }
 
 .navbar {
-  padding: 10px 24px;
-  border: 1px solid var(--border-soft);
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(12px);
+  padding: 12px 32px;
+  border: none;
+  border-bottom: 1px solid #1c4033;
+  background: #0f2e23;
+  box-shadow: none;
   position: sticky;
   top: 0px;
   z-index: 98;
@@ -186,11 +178,9 @@ button {
   padding: 0 !important;
   border-radius: 50%;
   border: 1px solid rgba(47, 93, 80, 0.14);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.96),
-    rgba(246, 245, 242, 0.96)
-  ) !important;
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.96),
+      rgba(246, 245, 242, 0.96)) !important;
   color: #2f5d50;
   align-items: center;
   justify-content: center;
@@ -216,11 +206,9 @@ button {
   outline: none;
   border-radius: 14px;
   padding: 13px 16px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.98),
-    rgba(246, 248, 246, 0.98)
-  );
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.98),
+      rgba(246, 248, 246, 0.98));
   border: 1px solid rgba(133, 148, 140, 0.2);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -266,11 +254,9 @@ button {
   height: 42px;
   border-radius: 50%;
   border: 1px solid rgba(47, 93, 80, 0.14);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.96),
-    rgba(246, 245, 242, 0.96)
-  ) !important;
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.96),
+      rgba(246, 245, 242, 0.96)) !important;
   box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08) !important;
   display: none;
 }
@@ -439,11 +425,9 @@ h1 {
   padding: 13px 18px;
   border: 1px solid rgba(133, 148, 140, 0.22);
   border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.98),
-    rgba(245, 247, 244, 0.98)
-  );
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.98),
+      rgba(245, 247, 244, 0.98));
   box-sizing: border-box;
   font-size: 14px;
   color: #18211d;
@@ -495,7 +479,7 @@ h1 {
   border-radius: 5px;
   background: var(--surface);
   padding: 18px;
-  width: min(100%, 195px); 
+  width: min(100%, 195px);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-soft);
   align-self: flex-start;
@@ -781,7 +765,7 @@ h1 {
 }
 
 .dashboard-section-header {
-  margin: 0px auto 18px;
+  padding: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -818,12 +802,10 @@ h1 {
   height: 240px;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
-  background: linear-gradient(
-    90deg,
-    rgba(226, 232, 240, 0.65) 0%,
-    rgba(248, 250, 252, 0.98) 50%,
-    rgba(226, 232, 240, 0.65) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(226, 232, 240, 0.65) 0%,
+      rgba(248, 250, 252, 0.98) 50%,
+      rgba(226, 232, 240, 0.65) 100%);
   background-size: 200% 100%;
   animation: dashboard-skeleton 1.2s linear infinite;
 }
@@ -978,10 +960,6 @@ h1 {
   box-shadow: var(--shadow-soft);
 }
 
-.post-header {
-  padding: 0.4rem 0.7rem 0;
-}
-
 .post-social-proof {
   display: flex;
   flex-direction: column;
@@ -1113,7 +1091,7 @@ h1 {
   border-radius: 0px;
   object-fit: cover;
   margin-top: 0;
-  background: #0f172a;
+  background: #fff;
 }
 
 .linkedin-actions {
@@ -1836,9 +1814,9 @@ h1 {
     align-items: center;
     gap: 12px;
     height: auto;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(14px);
+    box-shadow: none;
+    background: #0f2e23;
+    backdrop-filter: none;
   }
 
   .notification-badge {
@@ -1907,6 +1885,7 @@ h1 {
   .mobile-profile-trigger {
     display: inline-flex;
   }
+
   .dashboard-main {
     margin: 0;
   }
@@ -1994,7 +1973,7 @@ h1 {
     font-size: 18px;
   }
 
-  .job-title{
+  .job-title {
     font-size: 13px;
   }
 }
@@ -2086,6 +2065,7 @@ h1 {
   .job-title {
     font-size: 10px;
   }
+
   .dashboard-badge {
     font-size: 12px;
     letter-spacing: 0.02em;
@@ -2179,7 +2159,7 @@ h1 {
     border-radius: 0px;
   }
 
-  .job-title{
+  .job-title {
     font-size: 1.5vw;
   }
 }

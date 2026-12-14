@@ -10,6 +10,14 @@ const DashboardProfileCard = ({
   onOpenProfile,
 }) => (
   <div className="nav-profile-card">
+    <div
+      className="dashboard-profile-cover"
+      style={
+        currentUser?.coverImage
+          ? { backgroundImage: `url(${currentUser.coverImage})` }
+          : undefined
+      }
+    />
     <div className="dashboard-profile-copy">
       <div className="dashboard-profile-about">
         <div className="profile-count-strip">
@@ -57,7 +65,7 @@ const DashboardProfileCard = ({
           <div>
             <span className="dashboard-profile-about-label">About</span>
             <p className="profile-about">{currentUserDescription}</p>
-          </div> 
+          </div>
         </div>
       </div>
     </div>
