@@ -34,6 +34,34 @@
   gap: 20px;
 }
 
+.dashboard-home .dashboard-container.is-single-post-view {
+  grid-template-columns: minmax(0, 580px);
+  justify-content: center;
+}
+
+.dashboard-home .dashboard-single-post-bar {
+  display: flex;
+  align-items: center;
+}
+
+.dashboard-home .dashboard-back-feed-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #dde5e0;
+  background: #ffffff;
+  color: #14513d;
+  font-family: "Figtree", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-home .dashboard-back-feed-btn:hover {
+  border-color: #14513d;
+  background: #e6f0ea;
+}
+
 .dashboard-home .dashboard-center-column {
   width: 100%;
   max-width: 580px;

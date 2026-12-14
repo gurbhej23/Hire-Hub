@@ -1059,7 +1059,11 @@ const Dashboard = () => {
 
         {/* Add job */}
         <div className="dashboard-main">
-          <div className="dashboard-container">
+          <div
+            className={`dashboard-container ${
+              isNotificationPostView ? "is-single-post-view" : ""
+            }`}
+          >
 
             {!isNotificationPostView ? (
               <DashboardProfileCard
@@ -1073,6 +1077,17 @@ const Dashboard = () => {
               />
             ) : null}
             <div className="dashboard-center-column">
+              {isNotificationPostView ? (
+                <div className="dashboard-single-post-bar">
+                  <button
+                    type="button"
+                    className="dashboard-back-feed-btn"
+                    onClick={() => navigate("/dashboard")}
+                  >
+                    ← Back to feed
+                  </button>
+                </div>
+              ) : null}
 
               {!isNotificationPostView ? (
                 editJob ? (
