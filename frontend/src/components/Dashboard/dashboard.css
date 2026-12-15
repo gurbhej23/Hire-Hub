@@ -764,12 +764,12 @@ h1 {
   cursor: not-allowed;
 }
 
-.dashboard-section-header {
+/* .dashboard-section-header {
   padding: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
+} */
 
 .dashboard-section-header h2 {
   margin: 0 0 6px;

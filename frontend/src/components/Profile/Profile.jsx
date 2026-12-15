@@ -351,28 +351,28 @@ const Profile = () => {
         onUserSelect={(userId) => navigate(`/profile/${userId}`)}
         onLogout={handleLogout}
       />
+      <ProfileHeroCard
+        user={user}
+        currentUserId={currentUserId}
+        following={following}
+        postsCount={profilePosts.length}
+        renderAvatar={renderAvatar}
+        onToggleFollow={handleToggleFollow}
+        onMessage={() => navigate(`/messages/${user._id}`)}
+        onOpenFollowers={() => openConnections("followers")}
+        onOpenFollowing={() => openConnections("following")}
+        onCoverImageChange={handleCoverImageChange}
+        onEditProfileClick={handleOpenProfileForm}
+        onShareProfile={handleShareProfile}
+        onProfileImagePreview={() => setIsProfileImageOpen(true)}
+      />
+
       <div className="dashboard-main">
         <div className="profile-shell">
-          {/* <span className="profile-badge">Profile</span> */}
-          <ProfileHeroCard
-            user={user}
-            currentUserId={currentUserId}
-            following={following}
-            renderAvatar={renderAvatar}
-            onToggleFollow={handleToggleFollow}
-            onMessage={() => navigate(`/messages/${user._id}`)}
-            onOpenFollowers={() => openConnections("followers")}
-            onOpenFollowing={() => openConnections("following")}
-            onCoverImageChange={handleCoverImageChange}
-            onEditProfileClick={handleOpenProfileForm}
-            onShareProfile={handleShareProfile}
-            onProfileImagePreview={() => setIsProfileImageOpen(true)}
-          />
-
           <div className="profile-grid">
             <div className="profile-left-column">
               <div className="profile-card">
-                <h2>About</h2>
+                <h2 className="profile-section-label">About</h2>
                 {hasBio ? (
                   <p className="profile-about-copy">{user.bio}</p>
                 ) : (
@@ -396,7 +396,7 @@ const Profile = () => {
               </div>
 
               <div className="profile-card">
-                <h2>Skills</h2>
+                <h2 className="profile-section-label">Skills</h2>
                 {userSkills.length ? (
                   <div className="profile-skills-list">
                     {userSkills.map((skill, idx) => (
@@ -404,6 +404,15 @@ const Profile = () => {
                         {skill}
                       </span>
                     ))}
+                    {isOwnProfile ? (
+                      <button
+                        type="button"
+                        className="profile-skill-add-btn"
+                        onClick={handleOpenProfileForm}
+                      >
+                        + Add
+                      </button>
+                    ) : null}
                   </div>
                 ) : (
                   <div className="profile-empty-box">
@@ -415,10 +424,10 @@ const Profile = () => {
                     {isOwnProfile ? (
                       <button
                         type="button"
-                        className="profile-btn-outlined"
+                        className="profile-skill-add-btn"
                         onClick={handleOpenProfileForm}
                       >
-                        Add skills
+                        + Add
                       </button>
                     ) : null}
                   </div>

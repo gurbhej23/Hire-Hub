@@ -55,14 +55,14 @@ const ProfilePostsSection = ({
   now,
   renderAvatar,
   getRelativePostTime,
-  onOpenProfile = () => {},
-  onOpenPost = () => {},
-  onCreatePost = () => {},
+  onOpenProfile = () => { },
+  onOpenPost = () => { },
+  onCreatePost = () => { },
   followingIds = [],
-  onToggleFollow = () => {},
+  onToggleFollow = () => { },
   isFollowingProfile = false,
-  onToggleProfileFollow = () => {},
-  onMessageUser = () => {},
+  onToggleProfileFollow = () => { },
+  onMessageUser = () => { },
   repostLookup = {},
 }) => {
   const [activeFilter, setActiveFilter] = useState("posts");
@@ -75,10 +75,6 @@ const ProfilePostsSection = ({
   const { showToast } = useToast();
 
   const isOwnProfile = currentUserId === user?._id;
-  const followerCount = user?.followers?.length || 0;
-  const followerLabel = `${followerCount} ${
-    followerCount === 1 ? "follower" : "followers"
-  }`;
 
   const filterDefinitions = useMemo(() => {
     const allFilters = [
@@ -214,19 +210,19 @@ const ProfilePostsSection = ({
 
   return (
     <section
+      id="profile-activity"
       className="profile-card profile-activity-card"
       aria-label="Activity"
     >
       <div className="profile-activity-header">
         <div className="profile-activity-heading">
-          <h2>Activity</h2>
-          <p className="profile-activity-followers">{followerLabel}</p>
+          <h2 className="profile-section-label">Activity</h2>
         </div>
 
         {isOwnProfile ? (
           <button
             type="button"
-            className="profile-activity-action-btn"
+            className="profile-activity-action-btn is-create-post"
             onClick={onCreatePost}
           >
             Create a post
@@ -234,9 +230,8 @@ const ProfilePostsSection = ({
         ) : currentUserId ? (
           <button
             type="button"
-            className={`profile-activity-action-btn ${
-              isFollowingProfile ? "is-following" : ""
-            }`}
+            className={`profile-activity-action-btn ${isFollowingProfile ? "is-following" : ""
+              }`}
             onClick={onToggleProfileFollow}
           >
             {isFollowingProfile ? <Check size={16} /> : <Plus size={16} />}
@@ -259,9 +254,8 @@ const ProfilePostsSection = ({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                className={`profile-activity-pill ${
-                  isSelected ? "is-active" : ""
-                }`}
+                className={`profile-activity-pill ${isSelected ? "is-active" : ""
+                  }`}
                 onClick={() => {
                   setActiveFilter(filter.key);
                   setShowAllPosts(false);
@@ -275,11 +269,11 @@ const ProfilePostsSection = ({
       ) : null}
 
       {visibleItems.length === 0 ? (
-        <div className="profile-activity-empty">
-          <h3>No activity yet</h3>
+        <div className="profile-activity-empty-dashed">
+          <h3>Your first post goes here</h3>
           <p>
             {isOwnProfile
-              ? "Posts, images, and updates you share will appear here."
+              ? "Share updates, projects, images, or milestones with your network."
               : "Posts and updates shared by this member will appear here."}
           </p>
         </div>

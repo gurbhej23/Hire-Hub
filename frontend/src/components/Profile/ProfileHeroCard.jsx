@@ -1,18 +1,17 @@
 import {
   Camera,
-  MapPin,
   MessageSquareMore,
   Pencil,
   Share2,
   UserPlus,
   UserRoundCheck,
 } from "lucide-react";
-import ProfileConnectionsStats from "./ProfileConnectionsStats";
 
 const ProfileHeroCard = ({
   user,
   currentUserId,
-  following,
+  following = [],
+  postsCount = 0,
   renderAvatar,
   onToggleFollow,
   onMessage,
@@ -26,35 +25,32 @@ const ProfileHeroCard = ({
   const isOwnProfile = currentUserId === user._id;
   const isFollowing = following.includes(user._id);
 
+  const nameParts = (user.name || "Member").trim().split(/\s+/);
+  const firstName = nameParts[0] || "Member";
+  const lastName = nameParts.slice(1).join(" ");
+
+  const kickerText = [
+    user.role || "HireHub member",
+    user.location || "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .toUpperCase();
+
+  const followerCount = user.followerCount ?? user.followers?.length ?? 0;
+  const followingCount = user.followingCount ?? user.following?.length ?? 0;
+
   return (
-    <div className="profile-hero">
-      <div
-        className="profile-cover"
-        style={
-          user.coverImage
-            ? { backgroundImage: `url(${user.coverImage})` }
-            : undefined
-        }
-      >
-        {isOwnProfile ? (
-          <label className="profile-cover-edit" htmlFor="profile-cover-input">
-            <Camera size={16} />
-            <span>Change cover</span>
-            <input
-              id="profile-cover-input"
-              type="file"
-              accept="image/*"
-              onChange={onCoverImageChange}
-            />
-          </label>
-        ) : null}
+    <section className="profile-hero-band" aria-label="Profile header">
+      <div className="profile-hero-decor-outer" aria-hidden="true">
+        <div className="profile-hero-decor-inner" />
       </div>
 
-      <div className="profile-hero-body">
-        <div className="profile-avatar-wrap">
+      <div className="profile-hero-inner">
+        <div className="profile-hero-photo-col">
           <button
             type="button"
-            className="profile-avatar-button"
+            className="profile-arch-button"
             onClick={onProfileImagePreview}
             aria-label="View profile photo"
           >
@@ -62,30 +58,50 @@ const ProfileHeroCard = ({
               user.name,
               user.profileImage,
               user.profileImage
-                ? "profile-avatar"
-                : "profile-avatar profile-avatar-fallback"
+                ? "profile-arch-avatar"
+                : "profile-arch-avatar profile-arch-fallback"
             )}
           </button>
+        </div>
 
-          <div className="profile-msg">
+        <div className="profile-hero-main-col">
+          <p className="profile-hero-kicker">{kickerText}</p>
+          <h1 className="profile-hero-name">
+            <span className="profile-hero-name-line">{firstName}</span>
+            {lastName ? (
+              <span className="profile-hero-name-line">{lastName}</span>
+            ) : null}
+          </h1>
+
+          <div className="profile-hero-actions">
             {isOwnProfile ? (
               <>
                 <button
                   type="button"
-                  className="profile-btn-primary"
+                  className="profile-hero-btn-lime"
                   onClick={onEditProfileClick}
                 >
                   <Pencil size={16} />
-                  <span>Edit profile</span>
                 </button>
                 <button
                   type="button"
-                  className="profile-btn-outlined"
+                  className="profile-hero-btn-outline"
                   onClick={onShareProfile}
                 >
                   <Share2 size={16} />
-                  <span>Share profile</span>
                 </button>
+                <label
+                  className="profile-hero-btn-outline"
+                  htmlFor="profile-cover-input"
+                >
+                  <Camera size={16} />
+                  <input
+                    id="profile-cover-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={onCoverImageChange}
+                  />
+                </label>
               </>
             ) : currentUserId ? (
               <>
@@ -93,8 +109,8 @@ const ProfileHeroCard = ({
                   type="button"
                   className={
                     isFollowing
-                      ? "profile-btn-outlined"
-                      : "profile-btn-primary"
+                      ? "profile-hero-btn-outline"
+                      : "profile-hero-btn-lime"
                   }
                   onClick={onToggleFollow}
                 >
@@ -107,7 +123,7 @@ const ProfileHeroCard = ({
                 </button>
                 <button
                   type="button"
-                  className="profile-btn-outlined"
+                  className="profile-hero-btn-outline"
                   onClick={onMessage}
                 >
                   <MessageSquareMore size={16} />
@@ -118,30 +134,30 @@ const ProfileHeroCard = ({
           </div>
         </div>
 
-        <div className="profile-hero-content">
-          <h1 className="profile-hero-name">{user.name}</h1>
-          <p className="profile-hero-title">
-            {user.role || "HireHub member"}
-          </p>
-
-          <div className="profile-hero-meta-row">
-            {user.location ? (
-              <span className="profile-hero-location">
-                <MapPin size={15} />
-                <span>{user.location}</span>
-              </span>
-            ) : null}
-
-            <ProfileConnectionsStats
-              followerCount={user.followerCount}
-              followingCount={user.followingCount}
-              onOpenFollowers={onOpenFollowers}
-              onOpenFollowing={onOpenFollowing}
-            />
-          </div>
+        <div className="profile-hero-stats-col">
+          <button
+            type="button"
+            className="profile-hero-stat-btn"
+            onClick={onOpenFollowers}
+          >
+            <span className="profile-hero-stat-num">{followerCount}</span>
+            <span className="profile-hero-stat-label">Followers</span>
+          </button>
+          <button
+            type="button"
+            className="profile-hero-stat-btn"
+            onClick={onOpenFollowing}
+          >
+            <span className="profile-hero-stat-num">{followingCount}</span>
+            <span className="profile-hero-stat-label">Following</span>
+          </button>
+          <a href="#profile-activity" className="profile-hero-stat-btn">
+            <span className="profile-hero-stat-num">{postsCount}</span>
+            <span className="profile-hero-stat-label">Posts</span>
+          </a>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
