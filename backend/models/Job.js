@@ -117,6 +117,9 @@ const jobSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+jobSchema.index({ createdAt: -1 });
+jobSchema.index({ postedBy: 1, createdAt: -1 });
+
 const Job = mongoose.model("Job", jobSchema);
 
 export default Job;

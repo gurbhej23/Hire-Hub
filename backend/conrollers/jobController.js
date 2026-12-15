@@ -54,9 +54,23 @@ export const getJobs = async (req, res) => {
           path: "postedBy comments.user comments.replies.user",
         },
       })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .allowDiskUse(true)
+      .lean();
 
-    return res.json(jobs);
+    const cleaned = jobs.map((job) => {
+      if (
+        Array.isArray(job.mediaGallery) &&
+        job.mediaGallery.length === 1 &&
+        job.mediaUrl &&
+        job.mediaGallery[0]?.url === job.mediaUrl
+      ) {
+        return { ...job, mediaGallery: [] };
+      }
+      return job;
+    });
+
+    return res.json(cleaned);
   } catch (error) {
     return res.status(500).json({ message: error.message || "Unable to fetch jobs" });
   }
@@ -96,7 +110,7 @@ export const createJob = async (req, res) => {
       location: location || "Online",
       mediaUrl: mediaUrl || primaryMedia?.url || "",
       mediaType: mediaType || primaryMedia?.type || "",
-      mediaGallery: sanitizedGallery,
+      mediaGallery: sanitizedGallery.length > 1 ? sanitizedGallery : [],
       postedBy: req.user._id,
     });
 

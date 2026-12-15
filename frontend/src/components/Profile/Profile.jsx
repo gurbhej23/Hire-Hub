@@ -439,6 +439,8 @@ const Profile = () => {
               onCreatePost={() => navigate("/dashboard")}
               followingIds={following}
               onToggleFollow={toggleFollow}
+              isFollowingProfile={following.includes(user._id)}
+              onToggleProfileFollow={handleToggleFollow}
               onMessageUser={(userId) => navigate(`/messages/${userId}`)}
               repostLookup={repostLookup}
             />

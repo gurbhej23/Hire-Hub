@@ -9,6 +9,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import "./imageCropModal.css";
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
 
 const IMAGE_QUALITY = 0.88;
 
@@ -191,9 +192,10 @@ const ImageCropModal = ({
   };
 
   const isCircleCrop = aspectRatio === 1;
+  useModalScrollLock(true);
 
   return (
-    <div className="crop-modal-backdrop" onClick={() => onCancel()}>
+    <div className="crop-modal-backdrop">
       <div
         className="crop-modal"
         role="dialog"

@@ -1,11 +1,16 @@
+import { Bookmark, EyeOff } from "lucide-react";
+
 const DashboardProfileCard = ({
   currentUser,
   currentUserName,
-  currentUserDescription,
   followerCount,
   followingCount,
+  savedCount = 0,
+  hiddenCount = 0,
   onOpenFollowers,
   onOpenFollowing,
+  onOpenSavedPosts = () => { },
+  onOpenHiddenPosts = () => { },
   renderAvatar,
   onOpenProfile,
 }) => (
@@ -56,16 +61,34 @@ const DashboardProfileCard = ({
           </div>
         </div>
         <div>
-          <div>
-            <h1>{currentUserName}</h1>
-            <p className="navbar-profile-description">
-              {currentUser?.role || "HireHub member"}
-            </p>
-          </div>
-          <div>
-            <span className="dashboard-profile-about-label">About</span>
-            <p className="profile-about">{currentUserDescription}</p>
-          </div>
+          <h1>{currentUserName}</h1>
+          <p className="navbar-profile-description">
+            {currentUser?.role || "HireHub member"}
+          </p>
+        </div>
+        <div className="dashboard-profile-card-actions">
+          <button
+            type="button"
+            className="dashboard-hidden-posts-btn"
+            onClick={onOpenSavedPosts}
+          >
+            <Bookmark size={16} />
+            <span>Saved items</span>
+            {savedCount > 0 ? (
+              <span className="dashboard-hidden-count">{savedCount}</span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            className="dashboard-hidden-posts-btn"
+            onClick={onOpenHiddenPosts}
+          >
+            <EyeOff size={16} />
+            <span>Hidden posts</span>
+            {hiddenCount > 0 ? (
+              <span className="dashboard-hidden-count">{hiddenCount}</span>
+            ) : null}
+          </button>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import http from "http";
 import cors from "cors";
 import connectDB from "./config/db.js";
+import Job from "./models/Job.js";
 import User from "./models/User.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -59,7 +60,7 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
-  await User.syncIndexes();
+  await Promise.all([User.syncIndexes(), Job.syncIndexes()]);
   server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 };
 

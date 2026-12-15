@@ -36,7 +36,7 @@ const AppTopbar = ({
 
     const fetchCurrentUser = async () => {
       try {
-        const res = await API.get(`/users/${currentUserId}`);
+        const res = await API.get(`/users/${currentUserId}?includeJobs=false`);
 
         if (isMounted) {
           setResolvedCurrentUser(res.data || null);

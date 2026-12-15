@@ -1,6 +1,26 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  EyeOff,
+  Flag,
+  Globe,
+  Link2,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  UserRound,
+  X,
+} from "lucide-react";
 import API from "../../services/api";
+import { useToast } from "../Toast/ToastContext";
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
 
 const ActionIcon = ({ children }) => (
   <span className="linkedin-action-icon" aria-hidden="true">
@@ -18,6 +38,12 @@ const DashboardPostCard = ({
   onOpenProfile = () => { },
   onEdit = () => { },
   onDelete = () => { },
+  onHide = () => { },
+  onUndoHide = () => { },
+  isSaved = false,
+  isHiddenNotice = false,
+  onToggleSave = () => { },
+  onReport = () => { },
   onLike = () => { },
   onComment = () => { },
   onCommentEdit = () => { },
@@ -51,6 +77,16 @@ const DashboardPostCard = ({
   const [selectedImage, setSelectedImage] = useState(null);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [activeMenu, setActiveMenu] = useState(null);
+  const [menuUpward, setMenuUpward] = useState(false);
+  const [justFollowed, setJustFollowed] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("Spam or misleading");
+  const [reportDetails, setReportDetails] = useState("");
+  const menuContainerRef = useRef(null);
+  const menuTriggerRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const { showToast } = useToast();
   const [likeViewer, setLikeViewer] = useState({
     isOpen: false,
     title: "",
@@ -58,12 +94,77 @@ const DashboardPostCard = ({
     isLoading: false,
   });
 
-  useEffect(() => {
-    const closeMenu = () => setActiveMenu(null);
-    window.addEventListener("click", closeMenu);
+  useModalScrollLock(
+    Boolean(
+      reportModalOpen ||
+        confirmDeleteOpen ||
+        likeViewer.isOpen ||
+        selectedImage
+    )
+  );
 
-    return () => window.removeEventListener("click", closeMenu);
-  }, []);
+  useEffect(() => {
+    if (activeMenu !== job?._id) return undefined;
+
+    const handleClickOutside = (event) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target)
+      ) {
+        setActiveMenu(null);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setActiveMenu(null);
+        menuTriggerRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const items = dropdownRef.current?.querySelectorAll(
+          '[role="menuitem"]:not(:disabled)'
+        );
+        if (!items?.length) return;
+        event.preventDefault();
+        const itemsArr = Array.from(items);
+        const currentIdx = itemsArr.indexOf(document.activeElement);
+        const nextIdx =
+          event.key === "ArrowDown"
+            ? (currentIdx + 1) % itemsArr.length
+            : (currentIdx - 1 + itemsArr.length) % itemsArr.length;
+        itemsArr[nextIdx]?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    if (isHiddenNotice) {
+    return (
+      <div className="job-card post-hidden-notice-card">
+        <div className="post-hidden-notice-copy">
+          <strong>You&apos;ll see fewer posts like this.</strong>
+          <span>This post has been hidden from your feed.</span>
+        </div>
+        <button
+          type="button"
+          className="post-hidden-undo-btn"
+          onClick={() => onUndoHide(job._id)}
+        >
+          <RotateCcw size={15} />
+          <span>Undo</span>
+        </button>
+      </div>
+    );
+  }
+
+  return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeMenu, job?._id]);
   if (!job) return null;
 
   const displayJob = job.repostOf || job;
@@ -265,6 +366,25 @@ const DashboardPostCard = ({
     setEditingReplyText("");
   };
 
+  if (isHiddenNotice) {
+    return (
+      <div className="job-card post-hidden-notice-card">
+        <div className="post-hidden-notice-copy">
+          <strong>You&apos;ll see fewer posts like this.</strong>
+          <span>This post has been hidden from your feed.</span>
+        </div>
+        <button
+          type="button"
+          className="post-hidden-undo-btn"
+          onClick={() => onUndoHide(job._id)}
+        >
+          <RotateCcw size={15} />
+          <span>Undo</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="job-card">
@@ -311,88 +431,275 @@ const DashboardPostCard = ({
                   "job-card-avatar",
                 )}
                 <div className="job-card-copy">
-                  <div className="job-title">
-                    {displayJob.postedBy?.name || "Unknown"}
+                  <div className="job-title-row">
+                    <span className="job-title">
+                      {displayJob.postedBy?.name || "Unknown"}
+                    </span>
                   </div>
                   <div className="job-card-role">
-                    {displayJob.postedBy?._id?.toString() === currentUserId
-                      ? currentUser?.role || "HireHub member"
-                      : "HireHub member"}
+                    {(() => {
+                      const isOwn =
+                        displayJob.postedBy?._id?.toString() === currentUserId;
+                      const roleText = isOwn
+                        ? currentUser?.role || displayJob.postedBy?.role
+                        : displayJob.postedBy?.role;
+                      const locationText = isOwn
+                        ? currentUser?.location || displayJob.postedBy?.location
+                        : displayJob.postedBy?.location;
+
+                      if (roleText && locationText) {
+                        return `${roleText} · ${locationText}`;
+                      }
+                      return roleText || locationText || "HireHub member";
+                    })()}
                   </div>
                   <div className="job-card-meta">
-                    {getRelativePostTime(job.createdAt || job.updatedAt, now)}
+                    <span>
+                      {getRelativePostTime(job.createdAt || job.updatedAt, now)}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <Globe size={13} className="job-public-globe" aria-hidden="true" />
+                    <span>Public</span>
                   </div>
                 </div>
               </button>
+
               <div className="job-card-tools">
+                {!isOwnDisplayedPost &&
+                postOwnerId &&
+                (!isFollowingPostUser || justFollowed) ? (
+                  <button
+                    type="button"
+                    className={`post-header-follow-btn ${
+                      isFollowingPostUser ? "is-following" : ""
+                    }`}
+                    onClick={() => {
+                      if (!isFollowingPostUser) {
+                        setJustFollowed(true);
+                      } else {
+                        setJustFollowed(false);
+                      }
+                      onToggleFollow(postOwnerId);
+                    }}
+                    aria-label={
+                      isFollowingPostUser
+                        ? `Following ${displayJob.postedBy?.name || "user"}`
+                        : `Follow ${displayJob.postedBy?.name || "user"}`
+                    }
+                  >
+                    {isFollowingPostUser ? (
+                      <Check size={15} />
+                    ) : (
+                      <Plus size={15} />
+                    )}
+                    <span className="post-header-follow-text">
+                      {isFollowingPostUser ? "Following" : "Follow"}
+                    </span>
+                  </button>
+                ) : null}
+
                 {showOwnerActions || !isOwnDisplayedPost ? (
                   <div
                     className="menu-container"
+                    ref={menuContainerRef}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
+                      ref={menuTriggerRef}
                       type="button"
                       className="job-tool-btn"
-                      aria-label="Post actions"
-                      onClick={() =>
-                        setActiveMenu(activeMenu === job._id ? null : job._id)
-                      }
+                      aria-label="Post options"
+                      aria-haspopup="menu"
+                      aria-expanded={activeMenu === job._id}
+                      onClick={() => {
+                        if (activeMenu === job._id) {
+                          setActiveMenu(null);
+                          return;
+                        }
+                        const rect =
+                          menuTriggerRef.current?.getBoundingClientRect();
+                        setMenuUpward(
+                          Boolean(rect && rect.bottom + 320 > window.innerHeight)
+                        );
+                        setActiveMenu(job._id);
+                      }}
                     >
-                      ...
+                      <MoreHorizontal size={20} />
                     </button>
+
                     {activeMenu === job._id ? (
-                      <div className="dropdown">
-                        {showOwnerActions &&
-                          !isRepostCard &&
-                          isOwnDisplayedPost ? (
-                          <button
-                            type="button"
-                            className="dropdown-action"
-                            onClick={() => {
-                              onEdit(job);
-                              setActiveMenu(null);
-                            }}
-                          >
-                            Edit
-                          </button>
-                        ) : null}
-                        {canDeletePost ? (
-                          <button
-                            type="button"
-                            className="dropdown-action"
-                            onClick={() => {
-                              onDelete(job._id);
-                              setActiveMenu(null);
-                            }}
-                          >
-                            Delete
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="dropdown-action"
-                          onClick={() => {
-                            onOpenProfile(postOwnerId);
-                            setActiveMenu(null);
-                          }}
-                          disabled={!postOwnerId}
+                      <>
+                        <div
+                          className="post-menu-mobile-backdrop"
+                          onClick={() => setActiveMenu(null)}
+                        />
+                        <div
+                          ref={dropdownRef}
+                          role="menu"
+                          className={`post-options-dropdown ${
+                            menuUpward ? "is-upward" : ""
+                          }`}
                         >
-                          See profile
-                        </button>
-                        {!isOwnDisplayedPost ? (
-                          <button
-                            type="button"
-                            className="dropdown-action"
-                            onClick={() => {
-                              onToggleFollow(postOwnerId);
-                              setActiveMenu(null);
-                            }}
-                            disabled={!postOwnerId}
-                          >
-                            {isFollowingPostUser ? "Unfollow" : "Follow"}
-                          </button>
-                        ) : null}
-                      </div>
+                          {isOwnDisplayedPost ? (
+                            <>
+                              {showOwnerActions && !isRepostCard ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="post-menu-item"
+                                  onClick={() => {
+                                    onEdit(job);
+                                    setActiveMenu(null);
+                                  }}
+                                >
+                                  <Pencil size={18} />
+                                  <span>Edit post</span>
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={async () => {
+                                  const link = `${window.location.origin}/dashboard?post=${job._id}`;
+                                  try {
+                                    await navigator.clipboard.writeText(link);
+                                    showToast("Post link copied", "success");
+                                  } catch {
+                                    showToast(link, "info");
+                                  }
+                                  setActiveMenu(null);
+                                }}
+                              >
+                                <Link2 size={18} />
+                                <span>Copy link</span>
+                              </button>
+                              {canDeletePost ? (
+                                <>
+                                  <div
+                                    className="post-menu-divider"
+                                    role="separator"
+                                  />
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="post-menu-item is-danger"
+                                    onClick={() => {
+                                      setActiveMenu(null);
+                                      setConfirmDeleteOpen(true);
+                                    }}
+                                  >
+                                    <Trash2 size={18} />
+                                    <span>Delete post</span>
+                                  </button>
+                                </>
+                              ) : null}
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={() => {
+                                  onOpenProfile(postOwnerId);
+                                  setActiveMenu(null);
+                                }}
+                                disabled={!postOwnerId}
+                              >
+                                <UserRound size={18} />
+                                <span>See profile</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={() => {
+                                  onToggleFollow(postOwnerId);
+                                  setActiveMenu(null);
+                                }}
+                                disabled={!postOwnerId}
+                              >
+                                {isFollowingPostUser ? (
+                                  <UserMinus size={18} />
+                                ) : (
+                                  <UserPlus size={18} />
+                                )}
+                                <span>
+                                  {isFollowingPostUser ? "Unfollow" : "Follow"}{" "}
+                                  {(displayJob.postedBy?.name || "User").split(" ")[0]}
+                                </span>
+                              </button>
+
+                              <div
+                                className="post-menu-divider"
+                                role="separator"
+                              />
+
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={() => {
+                                  onToggleSave(job._id);
+                                  setActiveMenu(null);
+                                }}
+                              >
+                                <Bookmark size={18} />
+                                <span>{isSaved ? "Saved" : "Save post"}</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={async () => {
+                                  const link = `${window.location.origin}/dashboard?post=${job._id}`;
+                                  try {
+                                    await navigator.clipboard.writeText(link);
+                                    showToast("Post link copied", "success");
+                                  } catch {
+                                    showToast(link, "info");
+                                  }
+                                  setActiveMenu(null);
+                                }}
+                              >
+                                <Link2 size={18} />
+                                <span>Copy link</span>
+                              </button>
+
+                              <div
+                                className="post-menu-divider"
+                                role="separator"
+                              />
+
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item"
+                                onClick={() => {
+                                  onHide(job._id);
+                                  setActiveMenu(null);
+                                }}
+                              >
+                                <EyeOff size={18} />
+                                <span>Not interested</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="post-menu-item is-danger"
+                                onClick={() => {
+                                  setActiveMenu(null);
+                                  setReportModalOpen(true);
+                                }}
+                              >
+                                <Flag size={18} />
+                                <span>Report post</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
                     ) : null}
                   </div>
                 ) : null}
@@ -422,7 +729,26 @@ const DashboardPostCard = ({
             );
             const currentMedia = galleryItems[safeIndex];
 
-            return (
+            if (isHiddenNotice) {
+    return (
+      <div className="job-card post-hidden-notice-card">
+        <div className="post-hidden-notice-copy">
+          <strong>You&apos;ll see fewer posts like this.</strong>
+          <span>This post has been hidden from your feed.</span>
+        </div>
+        <button
+          type="button"
+          className="post-hidden-undo-btn"
+          onClick={() => onUndoHide(job._id)}
+        >
+          <RotateCcw size={15} />
+          <span>Undo</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
               <div className="post-media-carousel">
                 {currentMedia.type === "video" ? (
                   <video
@@ -625,7 +951,26 @@ const DashboardPostCard = ({
                       );
                     }
 
-                    return (
+                    if (isHiddenNotice) {
+    return (
+      <div className="job-card post-hidden-notice-card">
+        <div className="post-hidden-notice-copy">
+          <strong>You&apos;ll see fewer posts like this.</strong>
+          <span>This post has been hidden from your feed.</span>
+        </div>
+        <button
+          type="button"
+          className="post-hidden-undo-btn"
+          onClick={() => onUndoHide(job._id)}
+        >
+          <RotateCcw size={15} />
+          <span>Undo</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
                       <div
                         key={`${comment.user?._id || "user"}-${comment.createdAt || index}`}
                         className={`post-comment-item ${isHighlightedComment ? "is-highlighted-comment" : ""}`}
@@ -829,7 +1174,26 @@ const DashboardPostCard = ({
                                     (id) => id?.toString() === currentUserId,
                                   );
 
-                                  return (
+                                  if (isHiddenNotice) {
+    return (
+      <div className="job-card post-hidden-notice-card">
+        <div className="post-hidden-notice-copy">
+          <strong>You&apos;ll see fewer posts like this.</strong>
+          <span>This post has been hidden from your feed.</span>
+        </div>
+        <button
+          type="button"
+          className="post-hidden-undo-btn"
+          onClick={() => onUndoHide(job._id)}
+        >
+          <RotateCcw size={15} />
+          <span>Undo</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
                                     <div
                                       key={`${reply.user?._id || "reply"}-${reply.createdAt || replyIndex}`}
                                       className={`post-reply-item ${isHighlightedReply ? "is-highlighted-reply" : ""}`}
@@ -1066,18 +1430,121 @@ const DashboardPostCard = ({
               )}
             </div>
           ) : null}
+          {reportModalOpen ? (
+            <div className="post-delete-confirm-backdrop">
+              <div
+                className="post-report-card"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Report post"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="post-report-header">
+                  <h3>Report post</h3>
+                  <button
+                    type="button"
+                    className="hidden-posts-close"
+                    onClick={() => setReportModalOpen(false)}
+                    aria-label="Close report dialog"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <p className="post-report-subtitle">
+                  Why are you reporting this post?
+                </p>
+                <div className="post-report-reasons">
+                  {[
+                    "Spam or misleading",
+                    "Scam or fake job listing",
+                    "Harassment or hate speech",
+                    "Inappropriate content",
+                    "Other",
+                  ].map((reason) => (
+                    <label key={reason} className="post-report-option">
+                      <input
+                        type="radio"
+                        name={`report-reason-${job._id}`}
+                        value={reason}
+                        checked={reportReason === reason}
+                        onChange={() => setReportReason(reason)}
+                      />
+                      <span>{reason}</span>
+                    </label>
+                  ))}
+                </div>
+                <textarea
+                  className="post-report-textarea"
+                  placeholder="Optional details..."
+                  rows={3}
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                />
+                <div className="post-delete-confirm-actions">
+                  <button
+                    type="button"
+                    className="post-delete-cancel-btn"
+                    onClick={() => {
+                      setReportModalOpen(false);
+                      setReportReason("Spam or misleading");
+                      setReportDetails("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="post-delete-submit-btn"
+                    onClick={() => {
+                      onReport(job._id, {
+                        reason: reportReason,
+                        details: reportDetails.trim(),
+                      });
+                      setReportModalOpen(false);
+                      setReportDetails("");
+                    }}
+                  >
+                    Submit report
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+          {confirmDeleteOpen ? (
+            <div className="post-delete-confirm-backdrop">
+              <div
+                className="post-delete-confirm-card"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Delete post"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3>Delete this post?</h3>
+                <p>This action cannot be undone.</p>
+                <div className="post-delete-confirm-actions">
+                  <button
+                    type="button"
+                    className="post-delete-cancel-btn"
+                    onClick={() => setConfirmDeleteOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="post-delete-submit-btn"
+                    onClick={() => {
+                      setConfirmDeleteOpen(false);
+                      onDelete(job._id);
+                    }}
+                  >
+                    Delete post
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
           {likeViewer.isOpen ? (
-            <div
-              className="likes-viewer-backdrop"
-              onClick={() =>
-                setLikeViewer({
-                  isOpen: false,
-                  title: "",
-                  users: [],
-                  isLoading: false,
-                })
-              }
-            >
+            <div className="likes-viewer-backdrop">
               <div
                 className="likes-viewer-modal"
                 onClick={(event) => event.stopPropagation()}
@@ -1152,11 +1619,12 @@ const DashboardPostCard = ({
       </div>
       {selectedImage && (
         <div className="zoom-image-modal">
-          <div className="image-modal" onClick={() => setSelectedImage(null)}>
+          <div className="image-modal">
             <button
               type="button"
               className="profile-image-close"
-              onClick={() => setSelectedImage(false)}
+              onClick={() => setSelectedImage(null)}
+              aria-label="Close image preview"
             >
               <X />
             </button>

@@ -1,4 +1,5 @@
 import { Briefcase, Camera, MapPin, User, X } from "lucide-react";
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
 
 const ProfileEditModal = ({
   profileDraft,
@@ -8,8 +9,11 @@ const ProfileEditModal = ({
   onProfileDraftChange,
   onSaveProfile,
   isSavingProfile,
-}) => (
-  <div className="profile-modal-backdrop" onClick={onClose}>
+}) => {
+  useModalScrollLock(true);
+
+  return (
+    <div className="profile-modal-backdrop">
     <div
       className="profile-modal profile-about-modal"
       role="dialog"
@@ -156,6 +160,7 @@ const ProfileEditModal = ({
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default ProfileEditModal;

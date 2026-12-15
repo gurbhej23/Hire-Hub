@@ -7,7 +7,7 @@ const hostname = window.location.hostname;
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || `http://localhost:5001/api`,
-  timeout: 10000,
+  timeout: 45000,
 });
 
 // Add JWT token automatically if exists

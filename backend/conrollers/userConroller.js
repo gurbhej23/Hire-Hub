@@ -5,7 +5,7 @@ import { deleteNotification, upsertNotification } from "../utils/notificationHel
 
 const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildUserResponse = async (userId) => {
+const buildUserResponse = async (userId, { includeJobs = true } = {}) => {
   const user = await User.findById(userId)
     .select("-password -resetPasswordToken -resetPasswordExpires");
 
@@ -13,19 +13,33 @@ const buildUserResponse = async (userId) => {
     return null;
   }
 
-  const jobs = await Job.find({
-    $or: [{ postedBy: user._id }, { repostOf: { $ne: null }, postedBy: user._id }],
-  })
-    .sort({ createdAt: -1 })
-    .populate("postedBy", "name email profileImage role location")
-    .populate("comments.user", "name profileImage")
-    .populate("comments.replies.user", "name profileImage")
-    .populate({
-      path: "repostOf",
-      populate: {
-        path: "postedBy comments.user comments.replies.user",
-      },
-    });
+  let jobs = [];
+  if (includeJobs) {
+    const rawJobs = await Job.find({
+      $or: [{ postedBy: user._id }, { repostOf: { $ne: null }, postedBy: user._id }],
+    })
+      .sort({ createdAt: -1 })
+      .allowDiskUse(true)
+      .populate("postedBy", "name email profileImage role location")
+      .populate("comments.user", "name profileImage")
+      .populate("comments.replies.user", "name profileImage")
+      .populate({
+        path: "repostOf",
+        populate: {
+          path: "postedBy comments.user comments.replies.user",
+        },
+      })
+      .lean();
+
+    jobs = rawJobs.map((job) =>
+      Array.isArray(job.mediaGallery) &&
+      job.mediaGallery.length === 1 &&
+      job.mediaUrl &&
+      job.mediaGallery[0]?.url === job.mediaUrl
+        ? { ...job, mediaGallery: [] }
+        : job
+    );
+  }
 
   const userObject = user.toObject();
   userObject.jobs = jobs;
@@ -43,7 +57,8 @@ export const getUserById = async (req, res) => {
       return res.status(400).json({ message: "Invalid user id" });
     }
 
-    const user = await buildUserResponse(req.params.id);
+    const includeJobs = req.query.includeJobs !== "false";
+    const user = await buildUserResponse(req.params.id, { includeJobs });
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });

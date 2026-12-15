@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Bookmark, Eye, X } from "lucide-react";
 import API from "../../services/api";
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
 import AddJob from "../Add";
 import AppTopbar from "../Navbar/AppTopbar";
 import DashboardProfileCard from "./DashboardProfileCard";
@@ -15,150 +17,7 @@ import {
 } from "../../utils/userHelpers";
 import { logoutUser } from "../../utils/session";
 
-const isFakeJobId = (jobId = "") => jobId?.toString().startsWith("fake-job-");
-
-const demoPosts = [
-  {
-    id: 1,
-    title: "Frontend developer role open for React and modern UI work",
-    body: "We are building polished hiring workflows and need someone who can turn rough ideas into clean, responsive interfaces.",
-  },
-  {
-    id: 2,
-    title: "Hiring a MERN stack developer for product and dashboard features",
-    body: "Looking for a developer comfortable with React, Node.js, Express, MongoDB, and shipping practical features quickly.",
-  },
-  {
-    id: 3,
-    title: "Need a UI designer who can work closely with developers",
-    body: "This role is focused on light theme design systems, clean visual hierarchy, and collaboration with frontend engineers.",
-  },
-  {
-    id: 4,
-    title: "Internship opening for full stack web development",
-    body: "Great fit for someone learning fast, contributing to real projects, and wanting exposure to frontend and backend work.",
-  },
-  {
-    id: 5,
-    title: "Product team searching for a junior React developer",
-    body: "You will help improve navigation, profile pages, and interaction flows across the platform with mentor support.",
-  },
-  {
-    id: 6,
-    title: "Remote opportunity for JavaScript engineer",
-    body: "Strong fundamentals in JavaScript, reusable components, and API integration are the main things we care about here.",
-  },
-];
-
-const demoUsers = [
-  {
-    id: 1,
-    firstName: "Aman",
-    lastName: "Sharma",
-    email: "aman@example.com",
-    image: "https://picsum.photos/seed/user-aman/200/200",
-    address: { city: "Chandigarh" },
-    company: { name: "PixelForge", title: "Frontend Team" },
-  },
-  {
-    id: 2,
-    firstName: "Simran",
-    lastName: "Kaur",
-    email: "simran@example.com",
-    image: "https://picsum.photos/seed/user-simran/200/200",
-    address: { city: "Ludhiana" },
-    company: { name: "CodeNest", title: "Product Engineering" },
-  },
-  {
-    id: 3,
-    firstName: "Rahul",
-    lastName: "Verma",
-    email: "rahul@example.com",
-    image: "https://picsum.photos/seed/user-rahul/200/200",
-    address: { city: "Mohali" },
-    company: { name: "HireHub Labs", title: "Growth Team" },
-  },
-  {
-    id: 4,
-    firstName: "Neha",
-    lastName: "Bansal",
-    email: "neha@example.com",
-    image: "https://picsum.photos/seed/user-neha/200/200",
-    address: { city: "Delhi" },
-    company: { name: "BrightStack", title: "Design Systems" },
-  },
-  {
-    id: 5,
-    firstName: "Arjun",
-    lastName: "Singh",
-    email: "arjun@example.com",
-    image: "https://picsum.photos/seed/user-arjun/200/200",
-    address: { city: "Jaipur" },
-    company: { name: "NextOrbit", title: "Platform Team" },
-  },
-  {
-    id: 6,
-    firstName: "Priya",
-    lastName: "Mehta",
-    email: "priya@example.com",
-    image: "https://picsum.photos/seed/user-priya/200/200",
-    address: { city: "Pune" },
-    company: { name: "LaunchGrid", title: "Web Experience" },
-  },
-];
-
-const buildFakeJobs = (posts = [], users = []) => {
-  const now = Date.now();
-
-  return (posts || []).map((post, index) => {
-    const author = users[index % users.length] || {};
-
-    return {
-      _id: `fake-job-${post.id}`,
-      title: post.title,
-      company: author.company?.name || author.company?.title || "HireHub Network",
-      location: author.address?.city || "Remote",
-      description: post.body,
-      mediaUrl: `https://picsum.photos/seed/hirehub-${post.id}/900/520`,
-      mediaType: "image",
-      createdAt: new Date(now - index * 3600000).toISOString(),
-      updatedAt: new Date(now - index * 3600000).toISOString(),
-      likes: [],
-      comments: [],
-      reposts: [],
-      shares: 0,
-      postedBy: {
-        _id: `fake-user-${author.id || post.id}`,
-        name: `${author.firstName || "Demo"} ${author.lastName || "User"}`.trim(),
-        email: author.email || "",
-        profileImage: author.image || "",
-      },
-    };
-  });
-};
-
-const buildDemoJobFromForm = (form, currentUser) => ({
-  _id: `fake-job-local-${Date.now()}`,
-  title: form.title,
-  company: form.company || "HireHub",
-  location: form.location || "Online",
-  description: form.description || "",
-  mediaUrl: form.mediaUrl || "",
-  mediaType: form.mediaType || "",
-  mediaGallery: Array.isArray(form.mediaGallery) ? form.mediaGallery : [],
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-  likes: [],
-  comments: [],
-  reposts: [],
-  shares: [],
-  postedBy: {
-    _id: currentUser?._id || "demo-current-user",
-    name: currentUser?.name || "You",
-    email: currentUser?.email || "",
-    profileImage: currentUser?.profileImage || "",
-  },
-});
+const isFakeJobId = () => false;
 
 const normalizeJobForList = (job, currentUser) => {
   if (!job) return job;
@@ -197,10 +56,37 @@ const Dashboard = () => {
   const [following, setFollowing] = useState([]);
   const [now, setNow] = useState(Date.now());
   const [toast, setToast] = useState(null);
-  const [isUsingFakeJobs, setIsUsingFakeJobs] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const currentUserId = getCurrentUserId();
+  const hiddenStorageKey = `hirehub_hidden_posts_${currentUserId || "guest"}`;
+  const savedStorageKey = `hirehub_saved_posts_${currentUserId || "guest"}`;
+  const [hiddenPostIds, setHiddenPostIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(
+        `hirehub_hidden_posts_${getCurrentUserId() || "guest"}`
+      );
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [savedPostIds, setSavedPostIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(
+        `hirehub_saved_posts_${getCurrentUserId() || "guest"}`
+      );
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [notInterestedNoticeIds, setNotInterestedNoticeIds] = useState([]);
+  const [isHiddenModalOpen, setIsHiddenModalOpen] = useState(false);
+  const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
+  useModalScrollLock(isHiddenModalOpen || isSavedModalOpen);
   const currentUserName = currentUser?.name || "User";
   const currentUserJobAbout =
     currentUser?.jobs?.find((job) => job.description?.trim())?.description || "";
@@ -216,28 +102,16 @@ const Dashboard = () => {
     setToast({ message, type });
   };
 
-  const fetchFakeJobs = async () => {
-    const demoJobs = buildFakeJobs(demoPosts, demoUsers);
-
-    setJobs(demoJobs);
-    setIsUsingFakeJobs(true);
-  };
-
   const fetchJobs = async () => {
     try {
       const res = await API.get("/jobs");
-      setJobs(res.data || []);
-      setIsUsingFakeJobs(false);
+      setJobs(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      try {
-        await fetchFakeJobs();
-        showToast("Demo posts loaded", "success");
-      } catch (fakeError) {
-        showToast(
-          fakeError.message || err.response?.data?.message || err.message,
-          "error"
-        );
-      }
+      setJobs([]);
+      showToast(
+        err.response?.data?.message || err.message || "Unable to load posts",
+        "error"
+      );
     }
   };
 
@@ -245,7 +119,7 @@ const Dashboard = () => {
     if (!currentUserId) return;
 
     try {
-      const res = await API.get(`/users/${currentUserId}`);
+      const res = await API.get(`/users/${currentUserId}?includeJobs=false`);
       setCurrentUser(res.data);
       setFollowing(res.data.following || []);
     } catch (err) {
@@ -323,13 +197,6 @@ const Dashboard = () => {
   };
 
   const handleCreateJob = async (form) => {
-    if (isUsingFakeJobs) {
-      const demoJob = buildDemoJobFromForm(form, currentUser);
-      setJobs((prevJobs) => [demoJob, ...prevJobs]);
-      showToast("Demo post added");
-      return;
-    }
-
     const res = await API.post("/jobs", form);
     const createdPost =
       res.data &&
@@ -983,12 +850,20 @@ const Dashboard = () => {
       return false;
     }
 
+    if (
+      !isNotificationPostView &&
+      hiddenPostIds.includes(job._id?.toString()) &&
+      !notInterestedNoticeIds.includes(job._id?.toString())
+    ) {
+      return false;
+    }
+
     const value = search.toLowerCase();
 
     return (
-      job.title.toLowerCase().includes(value) ||
-      job.company.toLowerCase().includes(value) ||
-      job.postedBy?.name?.toLowerCase().includes(value)
+      (job.title || "").toLowerCase().includes(value) ||
+      (job.company || "").toLowerCase().includes(value) ||
+      (job.postedBy?.name || "").toLowerCase().includes(value)
     );
   });
 
@@ -1033,6 +908,93 @@ const Dashboard = () => {
     if (!userId) return;
     navigate(`/messages/${userId}`);
   };
+
+  const handleHidePost = (postId) => {
+    const idStr = postId?.toString();
+    if (!idStr) return;
+
+    setHiddenPostIds((prev) => {
+      if (prev.includes(idStr)) return prev;
+      const next = [...prev, idStr];
+      try {
+        localStorage.setItem(hiddenStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+    setNotInterestedNoticeIds((prev) =>
+      prev.includes(idStr) ? prev : [...prev, idStr]
+    );
+  };
+
+  const handleUnhidePost = (postId) => {
+    const idStr = postId?.toString();
+    setHiddenPostIds((prev) => {
+      const next = prev.filter((id) => id !== idStr);
+      try {
+        localStorage.setItem(hiddenStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+    setNotInterestedNoticeIds((prev) => prev.filter((id) => id !== idStr));
+    showToast("Post restored to feed");
+  };
+
+  const handleToggleSavePost = (postId) => {
+    const idStr = postId?.toString();
+    if (!idStr) return;
+
+    setSavedPostIds((prev) => {
+      const exists = prev.includes(idStr);
+      const next = exists
+        ? prev.filter((id) => id !== idStr)
+        : [...prev, idStr];
+      try {
+        localStorage.setItem(savedStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      showToast(exists ? "Removed from saved items" : "Saved to your items");
+      return next;
+    });
+  };
+
+  const handleReportPost = (postId, reportPayload) => {
+    const idStr = postId?.toString();
+    if (!idStr) return;
+
+    try {
+      const raw = localStorage.getItem("hirehub_reported_posts");
+      const existing = raw ? JSON.parse(raw) : [];
+      localStorage.setItem(
+        "hirehub_reported_posts",
+        JSON.stringify([
+          ...existing,
+          { postId: idStr, ...reportPayload, reportedAt: new Date().toISOString() },
+        ])
+      );
+    } catch {
+      // ignore storage errors
+    }
+
+    handleHidePost(idStr);
+    showToast("Report submitted. Thank you for keeping HireHub safe.");
+  };
+
+  const hiddenPosts = useMemo(
+    () =>
+      jobs.filter((job) => hiddenPostIds.includes(job._id?.toString())),
+    [jobs, hiddenPostIds]
+  );
+
+  const savedPosts = useMemo(
+    () =>
+      jobs.filter((job) => savedPostIds.includes(job._id?.toString())),
+    [jobs, savedPostIds]
+  );
   return (
     <>
       <div className="dashboard-page dashboard-home">
@@ -1069,9 +1031,12 @@ const Dashboard = () => {
               <DashboardProfileCard
                 currentUser={currentUser}
                 currentUserName={currentUserName}
-                currentUserDescription={currentUserDescription}
                 followerCount={followerCount}
                 followingCount={followingCount}
+                savedCount={savedPosts.length}
+                hiddenCount={hiddenPosts.length}
+                onOpenSavedPosts={() => setIsSavedModalOpen(true)}
+                onOpenHiddenPosts={() => setIsHiddenModalOpen(true)}
                 renderAvatar={renderAvatar}
                 onOpenProfile={handleOpenProfile}
               />
@@ -1112,7 +1077,7 @@ const Dashboard = () => {
                   <CircleLoader label="Loading feed..." />
                 ) : isNotificationPostView && filteredJobs.length === 0 ? (
                   <div className="dashboard-empty">This post is unavailable</div>
-                ) : jobs.length === 0 ? (
+                ) : filteredJobs.length === 0 ? (
                   <div className="dashboard-empty">No posts available</div>
                 ) : (
                   filteredJobs.map((job) => (
@@ -1127,6 +1092,14 @@ const Dashboard = () => {
                       onOpenProfile={handleOpenProfile}
                       onEdit={setEditJob}
                       onDelete={handleDelete}
+                      onHide={handleHidePost}
+                      onUndoHide={handleUnhidePost}
+                      isHiddenNotice={notInterestedNoticeIds.includes(
+                        job._id?.toString()
+                      )}
+                      isSaved={savedPostIds.includes(job._id?.toString())}
+                      onToggleSave={handleToggleSavePost}
+                      onReport={handleReportPost}
                       onLike={handleLike}
                       onComment={handleComment}
                       onCommentEdit={handleCommentEdit}
@@ -1166,6 +1139,138 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {isSavedModalOpen ? (
+        <div className="hidden-posts-backdrop">
+          <div
+            className="hidden-posts-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Saved items"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="hidden-posts-header">
+              <div>
+                <h2>Saved items</h2>
+                <p>Posts you bookmarked for later.</p>
+              </div>
+              <button
+                type="button"
+                className="hidden-posts-close"
+                onClick={() => setIsSavedModalOpen(false)}
+                aria-label="Close saved items"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="hidden-posts-list">
+              {savedPosts.length ? (
+                savedPosts.map((post) => {
+                  const display = post.repostOf || post;
+                  return (
+                    <div key={post._id} className="hidden-post-item">
+                      <button
+                        type="button"
+                        className="hidden-post-main hidden-post-main-btn"
+                        onClick={() => {
+                          setIsSavedModalOpen(false);
+                          navigate(`/dashboard?post=${post._id}`);
+                        }}
+                      >
+                        {renderAvatar(
+                          display.postedBy?.name || "User",
+                          display.postedBy?.profileImage,
+                          "hidden-post-avatar"
+                        )}
+                        <div className="hidden-post-copy">
+                          <strong>{display.postedBy?.name || "User"}</strong>
+                          <p>{display.title}</p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        className="hidden-post-unhide-btn"
+                        onClick={() => handleToggleSavePost(post._id)}
+                      >
+                        <Bookmark size={15} />
+                        <span>Unsave</span>
+                      </button>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="hidden-posts-empty">
+                  No saved items yet. Use the three-dot menu on any post to save
+                  it.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {isHiddenModalOpen ? (
+        <div className="hidden-posts-backdrop">
+          <div
+            className="hidden-posts-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hidden posts"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="hidden-posts-header">
+              <div>
+                <h2>Hidden posts</h2>
+                <p>Posts you hid from your feed appear here.</p>
+              </div>
+              <button
+                type="button"
+                className="hidden-posts-close"
+                onClick={() => setIsHiddenModalOpen(false)}
+                aria-label="Close hidden posts"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="hidden-posts-list">
+              {hiddenPosts.length ? (
+                hiddenPosts.map((post) => {
+                  const display = post.repostOf || post;
+                  return (
+                    <div key={post._id} className="hidden-post-item">
+                      <div className="hidden-post-main">
+                        {renderAvatar(
+                          display.postedBy?.name || "User",
+                          display.postedBy?.profileImage,
+                          "hidden-post-avatar"
+                        )}
+                        <div className="hidden-post-copy">
+                          <strong>{display.postedBy?.name || "User"}</strong>
+                          <p>{display.title}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="hidden-post-unhide-btn"
+                        onClick={() => handleUnhidePost(post._id)}
+                      >
+                        <Eye size={15} />
+                        <span>Unhide</span>
+                      </button>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="hidden-posts-empty">
+                  No hidden posts right now.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 };

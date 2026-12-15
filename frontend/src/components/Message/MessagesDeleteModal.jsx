@@ -1,6 +1,10 @@
-const MessagesDeleteModal = ({ deleteTargetId, onClose, onDelete }) =>
-  deleteTargetId ? (
-    <div className="message-delete-modal-backdrop" onClick={onClose}>
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
+
+const MessagesDeleteModal = ({ deleteTargetId, onClose, onDelete }) => {
+  useModalScrollLock(Boolean(deleteTargetId));
+
+  return deleteTargetId ? (
+    <div className="message-delete-modal-backdrop">
       <div className="message-delete-modal" onClick={(e) => e.stopPropagation()}>
         <div className="message-delete-title">Delete message?</div>
         <div className="message-delete-copy">
@@ -21,5 +25,6 @@ const MessagesDeleteModal = ({ deleteTargetId, onClose, onDelete }) =>
       </div>
     </div>
   ) : null;
+};
 
 export default MessagesDeleteModal;

@@ -45,6 +45,30 @@ const readFileAsDataUrl = (file) =>
     reader.readAsDataURL(file);
   });
 
+const compressImageDataUrl = async (file, maxWidth = 1280, quality = 0.82) => {
+  const rawUrl = await readFileAsDataUrl(file);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const width = Math.round(img.width * scale);
+      const height = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => resolve(rawUrl);
+    img.src = rawUrl;
+  });
+};
+
 const AddJob = ({
   onJobAdded,
   onCreateJob,
@@ -86,6 +110,33 @@ const AddJob = ({
       });
     }
   }, [editJob]);
+
+  useEffect(() => {
+    if (!modalStep) return undefined;
+
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousBodyOverscroll = document.body.style.overscrollBehavior;
+
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+
+    return () => {
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.overscrollBehavior = previousBodyOverscroll;
+    };
+  }, [modalStep]);
+
+  const handleCloseModal = () => {
+    setModalStep(null);
+    setShowEmojiPicker(false);
+  };
+
+  const handleCancelModal = () => {
+    resetComposer();
+  };
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -162,7 +213,7 @@ const AddJob = ({
 
     const loaded = await Promise.all(
       validImages.map(async (file) => ({
-        url: await readFileAsDataUrl(file),
+        url: await compressImageDataUrl(file),
         type: "image",
       }))
     );
@@ -300,10 +351,7 @@ const AddJob = ({
 
       {/* Step 1: Media Editor Modal */}
       {modalStep === "editor" && (
-        <div
-          className="post-flow-backdrop"
-          onClick={() => setModalStep(null)}
-        >
+        <div className="post-flow-backdrop">
           <div
             className="post-flow-modal"
             role="dialog"
@@ -316,7 +364,7 @@ const AddJob = ({
               <button
                 type="button"
                 className="post-flow-close"
-                onClick={() => setModalStep(null)}
+                onClick={handleCloseModal}
                 aria-label="Close editor"
               >
                 <X size={18} />
@@ -379,7 +427,7 @@ const AddJob = ({
               <button
                 type="button"
                 className="post-flow-secondary-btn"
-                onClick={() => setModalStep(null)}
+                onClick={handleCancelModal}
               >
                 Cancel
               </button>
@@ -398,10 +446,7 @@ const AddJob = ({
 
       {/* Step 2: Share Your Thoughts Modal */}
       {modalStep === "share" && (
-        <div
-          className="post-flow-backdrop"
-          onClick={() => setModalStep(null)}
-        >
+        <div className="post-flow-backdrop">
           <div
             className="post-flow-modal"
             role="dialog"
@@ -414,7 +459,7 @@ const AddJob = ({
               <button
                 type="button"
                 className="post-flow-close"
-                onClick={() => setModalStep(null)}
+                onClick={handleCloseModal}
                 aria-label="Close post composer"
               >
                 <X size={18} />

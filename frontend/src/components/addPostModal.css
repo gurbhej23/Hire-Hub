@@ -52,6 +52,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
+  overscroll-behavior: contain;
   animation: post-flow-fade 0.2s ease;
 }
 
@@ -132,6 +133,7 @@
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .post-editor-stage {
@@ -239,6 +241,7 @@
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .post-share-user {

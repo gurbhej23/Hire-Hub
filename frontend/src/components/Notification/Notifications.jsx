@@ -7,6 +7,7 @@ import NotificationListItem from "./NotificationListItem";
 import NotificationsHeader from "./NotificationsHeader";
 import CircleLoader from "../Loader/CircleLoader";
 import { useToast } from "../Toast/ToastContext";
+import { useModalScrollLock } from "../../utils/useModalScrollLock";
 import { logoutUser } from "../../utils/session";
 import { getCurrentUserId, getRelativePostTime, renderAvatar } from "../../utils/userHelpers";
 import "./notifications.css";
@@ -75,6 +76,7 @@ const Notifications = () => {
   const [now, setNow] = useState(Date.now());
   const [activeMenuId, setActiveMenuId] = useState("");
   const [confirmDeleteAllOpen, setConfirmDeleteAllOpen] = useState(false);
+  useModalScrollLock(confirmDeleteAllOpen);
   const { showToast } = useToast();
   const menuRef = useRef(null);
 
@@ -280,10 +282,7 @@ const Notifications = () => {
       </div>
 
       {confirmDeleteAllOpen ? (
-        <div
-          className="notifications-confirm-backdrop"
-          onClick={() => setConfirmDeleteAllOpen(false)}
-        >
+        <div className="notifications-confirm-backdrop">
           <div
             className="notifications-confirm-card"
             role="dialog"

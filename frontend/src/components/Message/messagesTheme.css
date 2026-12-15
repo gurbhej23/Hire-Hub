@@ -30,7 +30,9 @@
 .messages-page .messages-sidebar,
 .messages-page .messages-panel {
   border-radius: 14px;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid #dde5e0;
   box-shadow: none;
   height: 100%;
